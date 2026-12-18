@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KTN-AI · Central de Comando</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23fff' font-family='system-ui' font-weight='800' font-size='22'%3EKTN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <button id="btnMenuMobile" class="btn-icon mobile-only" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+        <div class="logo" aria-hidden="true">KTN</div>
+        <div class="brand-text">
+          <h1>KTN-AI <span class="desktop-inline">· Central de Comando</span></h1>
+          <small id="subtituloWorkspace">Carregando workspace…</small>
+        </div>
+      </div>
+
+      <div class="topbar-center desktop-only">
+        <span id="statusOffice" class="pill warn">Office: verificando…</span>
+        <span id="pillRemoto" class="pill info" hidden>📱 Acesso remoto</span>
+        <div id="selosContainer" class="selos-row" aria-label="Selos das IAs conectadas"></div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnChecarSelos" class="btn ghost desktop-only" type="button" title="Checar IAs e modelos">Testar IAs</button>
+        <button id="btnPararTudo" class="btn danger-solid" type="button" title="Interrompe todas as frentes, aprovações e tokens agora">
+          <span class="desktop-inline">⏹ PARAR TUDO</span>
+          <span class="mobile-inline">⏹ PARAR</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Faixa compacta de status e selos no celular -->
+    <div class="mobile-strip mobile-only">
+      <span id="statusOfficeMobile" class="pill warn">Office…</span>
+      <span id="pillRemotoMobile" class="pill info" hidden>📱 Remoto</span>
+      <div id="selosContainerMobile" class="selos-row"></div>
+    </div>
+
+    <div id="alertaSupervisor" class="banner erro" hidden></div>
+    <div id="bannerAprovacoes" class="banner alerta" hidden></div>
+    <div id="bannerRemoto" class="banner info-banner" hidden>
+      📱 Modo remoto: configurações e cofre ficam somente no PC.
+    </div>
+
+    <div class="workspace">
+      <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+      <aside id="sidebar" class="sidebar" aria-label="Menu lateral">
+        <div class="sidebar-mobile-head mobile-only">
+          <strong>KTN-AI · Menu</strong>
+          <button id="btnFecharMenu" class="btn-icon" type="button" aria-label="Fechar menu">✕</button>
+        </div>
+        <nav class="nav" aria-label="Navegação principal">
+          <button class="nav-item active" data-tab="conversa"><span>💬 Conversa</span></button>
+          <button class="nav-item" data-tab="frentes"><span>🧩 Frentes</span><span id="badgeFrentes" class="count">0</span></button>
+          <button class="nav-item" data-tab="aprovacoes"><span>🛡️ Aprovações</span><span id="badgeAprovacoes" class="count danger">0</span></button>
+          <button class="nav-item" data-tab="boletim"><span>☀️ Boletim</span></button>
+          <div class="nav-sep">Configurações</div>
+          <button class="nav-item" data-tab="perfil"><span>👤 Perfil</span></button>
+          <button class="nav-item" data-tab="pastas"><span>📁 Pastas</span></button>
+          <button class="nav-item" data-tab="contas"><span>📇 Contas</span></button>
+          <button class="nav-item" data-tab="sistema"><span>⚙️ Sistema & Log</span></button>
+        </nav>
+
+        <section class="equipe-box">
+          <div class="equipe-head">
+            <h2>Equipe conectada</h2>
+            <button id="btnChecarSelosMobile" class="btn-link mobile-only" type="button">Testar</button>
+          </div>
+          <div id="listaEquipe" class="equipe-lista"></div>
+        </section>
+      </aside>
+
+      <main class="main">
+        <!-- Aba Conversa -->
+        <section id="tab-conversa" class="tab-panel active">
+          <div class="iframe-wrap">
+            <iframe id="officeFrame" title="Conversa KTN-Office"></iframe>
+          </div>
+        </section>
+
+        <!-- Aba Frentes -->
+        <section id="tab-frentes" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Frentes paralelas (Modo Coordenador)</h2>
+              <p class="muted">Supervisor Claude divide o trabalho, estagiários executam e fazem revisão cruzada.</p>
+            </div>
+          </div>
+          <div id="listaFrentes" class="cards-grid"></div>
+        </section>
+
+        <!-- Aba Aprovações -->
+        <section id="tab-aprovacoes" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Fila única de aprovações</h2>
+              <p class="muted">Ações vermelhas sempre aguardam o seu clique e nunca oferecem "Sempre permitir".</p>
+            </div>
+          </div>
+          <h3 class="sec-title">Pendentes</h3>
+          <div id="listaAprovacoesPendentes" class="stack"></div>
+          <h3 class="sec-title" style="margin-top:22px">Histórico recente</h3>
+          <div id="listaAprovacoesHistorico" class="stack"></div>
+        </section>
+
+        <!-- Aba Boletim -->
+        <section id="tab-boletim" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Boletim da manhã KTN</h2>
+              <p class="muted">Somente leitura (nível verde): sites no ar, erros nos Workers, e-mails por caixa e leads da Central. Usa chave de API do Claude.</p>
+            </div>
+            <button id="btnRodarBoletim" class="btn primary" type="button">☀️ Rodar boletim agora</button>
+          </div>
+          <div id="boletimKpis" class="kpi-grid" hidden></div>
+          <div id="listaBoletins" class="stack"></div>
+        </section>
+
+        <!-- Aba Perfil -->
+        <section id="tab-perfil" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Configurações → Perfil</h2>
+              <p class="muted">Salvo em <code>config/workspace.json</code>. Lido pelo supervisor em conversas, boletins e avisos.</p>
+            </div>
+          </div>
+          <form id="formPerfil" class="form-card">
+            <label>Nome completo <input name="nome" required></label>
+            <label>Como te chamar <input name="comoChamar" required></label>
+            <label>Tom das respostas <input name="tom" required></label>
+            <label>Formato preferido <input name="formato" required></label>
+            <label>Horário do boletim (HH:MM) <input name="horarioBoletim" pattern="\d{2}:\d{2}" required></label>
+            <button class="btn primary somentepc" type="submit">Salvar perfil</button>
+          </form>
+        </section>
+
+        <!-- Aba Pastas -->
+        <section id="tab-pastas" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Configurações → Pastas</h2>
+              <p class="muted">A IA só cria, clona e altera arquivos dentro destas três raízes.</p>
+            </div>
+          </div>
+          <form id="formPastas" class="form-card">
+            <label>Pasta de trabalho <input name="trabalho" required></label>
+            <label>Pasta de dados (fora do git) <input name="dados" required></label>
+            <label>Pasta da biblioteca <input name="biblioteca" required></label>
+            <button class="btn primary somentepc" type="submit">Salvar raízes</button>
+          </form>
+        </section>
+
+        <!-- Aba Contas -->
+        <section id="tab-contas" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Configurações → Contas da empresa</h2>
+              <p class="muted">Apenas identificação e finalidade (<code>config/accounts.yaml</code>). Senhas e tokens literais são recusados; use <code>secret://nome</code>.</p>
+            </div>
+          </div>
+          <div id="listaContas" class="cards-grid"></div>
+        </section>
+
+        <!-- Aba Sistema -->
+        <section id="tab-sistema" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Sistema, Cofre e Auditoria</h2>
+              <p class="muted" id="caminhoAuditoria">Log de auditoria JSONL em disco</p>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <h3>Cofre do sistema (fora do git)</h3>
+              <div id="listaCofre" class="chips-wrap" style="margin-bottom:14px"></div>
+              <form id="formCofre" class="inline-form">
+                <input name="nome" placeholder="nome (ex.: claude-api)" required>
+                <input name="valor" type="password" placeholder="valor do segredo" required>
+                <button class="btn primary somentepc" type="submit">Guardar no cofre</button>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Auditoria recente</h3>
+              <div id="listaAuditoria" class="log-list"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barra inferior fixa para celular -->
+    <nav class="bottom-nav mobile-only" aria-label="Navegação rápida celular">
+      <button class="bnav-item active" data-tab="conversa">
+        <span class="bnav-ico">💬</span><span>Conversa</span>
+      </button>
+      <button class="bnav-item" data-tab="frentes">
+        <span class="bnav-ico">🧩</span><span>Frentes</span>
+        <em id="badgeFrentesMobile" class="bnav-badge" hidden>0</em>
+      </button>
+      <button class="bnav-item" data-tab="aprovacoes">
+        <span class="bnav-ico">🛡️</span><span>Aprovar</span>
+        <em id="badgeAprovacoesMobile" class="bnav-badge danger" hidden>0</em>
+      </button>
+      <button class="bnav-item" data-tab="boletim">
+        <span class="bnav-ico">☀️</span><span>Boletim</span>
+      </button>
+      <button class="bnav-item" id="btnMaisMobile" type="button">
+        <span class="bnav-ico">⚙️</span><span>Mais</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal de detalhes de um selo de IA -->
+  <div id="modalSelo" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
+      <div class="modal-head">
+        <h3 id="modalSeloTitulo">IA</h3>
+        <button id="btnFecharModalSelo" class="btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modalSeloCorpo" class="stack"></div>
+      <div class="acoes-card">
+        <button id="btnRetestarSelo" class="btn primary" type="button">Testar de novo</button>
+        <button id="btnOkModalSelo" class="btn" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

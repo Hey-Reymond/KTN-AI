@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.jsonl
+dados/
+trabalho/
+biblioteca/
+auditoria/
+chaves-api.json
+*.log

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Hey-Reymond/KTN-Office/main/schemas/workspace.schema.json",
+  "versao": 1,
+  "nome": "ktn-tech",
+  "pastas": {
+    "trabalho": "D:/KTN/trabalho",
+    "dados": "D:/KTN/dados",
+    "biblioteca": "D:/KTN/biblioteca"
+  },
+  "usuario": {
+    "nome": "Kaua Teixeira Nascimento",
+    "comoChamar": "Kaua",
+    "idioma": "pt-BR",
+    "fuso": "America/Sao_Paulo",
+    "tom": "direto e curto",
+    "formato": "tópicos curtos",
+    "horarioBoletim": "08:00",
+    "silencio": { "de": "23:00", "ate": "07:00" }
+  },
+  "conectores": {
+    "cloudflare": {
+      "tipo": "http",
+      "base": "https://api.cloudflare.com/client/v4",
+      "token": "secret://cloudflare-api",
+      "camada": 1
+    },
+    "github": {
+      "tipo": "cli",
+      "comando": "gh",
+      "camada": 1
+    },
+    "gmail": {
+      "tipo": "google-oauth",
+      "conta": "contato@ktntech.com.br",
+      "token": "secret://gmail-oauth",
+      "camada": 1
+    },
+    "resend": {
+      "tipo": "http",
+      "base": "https://api.resend.com",
+      "token": "secret://resend",
+      "camada": 1
+    },
+    "ktn-central": {
+      "tipo": "http",
+      "base": "https://central.ktntech.com.br",
+      "token": "secret://central-leitura",
+      "camada": 1
+    }
+  },
+  "caixas": ["contato@", "suporte@", "financeiro@", "kaua@"],
+  "sites": [
+    { "nome": "KTN Tech", "url": "https://ktntech.com.br" },
+    { "nome": "KTN Hospedagem", "url": "https://hospedagem.ktntech.com.br" },
+    { "nome": "KTN Atende", "url": "https://atende.ktntech.com.br" }
+  ],
+  "sandbox": {
+    "motor": "playwright-chromium",
+    "maxAbas": 4,
+    "maxMemoriaMB": 1500,
+    "tempoMaxSeg": 120
+  },
+  "navegadorReal": {
+    "hub": "http://127.0.0.1:7788"
+  }
+}

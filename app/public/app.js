@@ -3,6 +3,8 @@
   let officeFrameCarregado = false;
   let ultimoHashRender = "";
   let abaAtual = "conversa";
+  let pensandoAgora = false;
+  let paradoAgora = false;
 
   const params = new URLSearchParams(window.location.search);
   const modoRemoto =
@@ -30,6 +32,38 @@
     });
   }
 
+  function saudacaoPorHora() {
+    const h = new Date().getHours();
+    if (h < 12) return "Bom dia";
+    if (h < 18) return "Boa tarde";
+    return "Boa noite";
+  }
+
+  // Relógio HUD em tempo real
+  function atualizarRelogio() {
+    const el = $("hudClock");
+    if (!el) return;
+    el.textContent = new Date().toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  }
+  atualizarRelogio();
+  setInterval(atualizarRelogio, 1000);
+
+  // Preferência de animações (desligável pelo usuário)
+  function aplicarAnimacoes(reduzir) {
+    document.body.classList.toggle("sem-animacoes", !!reduzir);
+    const chk = $("chkReduzirAnim");
+    if (chk) chk.checked = !!reduzir;
+    try { localStorage.setItem("ktn-hud-reduzir-anim", reduzir ? "1" : "0"); } catch {}
+  }
+  try {
+    if (localStorage.getItem("ktn-hud-reduzir-anim") === "1") aplicarAnimacoes(true);
+  } catch {}
+  $("chkReduzirAnim")?.addEventListener("change", (ev) => aplicarAnimacoes(ev.target.checked));
+
   function avisar(msg) {
     const el = $("toast");
     el.textContent = msg;
@@ -52,6 +86,117 @@
     return dados;
   }
 
+  /** Calcula o estado real do núcleo J.A.R.V.I.S. (ocioso / pensando / trabalhando / aguardando / alerta / parado). */
+  function calcularEstadoJarvis(d) {
+    const nome = d?.workspace?.workspace?.usuario?.comoChamar || "Kaua";
+    const pendentes = d?.aprovacoes?.pendentes || [];
+    const frentesAtivas = (d?.frentes?.frentes || []).filter((f) =>
+      ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status),
+    );
+    const officeNoAr = !!d?.office?.noAr;
+    const supBloq = !!d?.selos?.supervisorBloqueado;
+
+    if (paradoAgora) {
+      return {
+        codigo: "parado",
+        rotulo: "PROTOCOLO PARADO",
+        classe: "erro",
+        frase: `${nome}, todas as frentes e tokens foram interrompidos.`,
+      };
+    }
+    if (pensandoAgora) {
+      return {
+        codigo: "pensando",
+        rotulo: "PROCESSANDO",
+        classe: "",
+        frase: "Executando diagnóstico em modo somente leitura…",
+      };
+    }
+    if (!officeNoAr) {
+      return {
+        codigo: "alerta",
+        rotulo: "OFFICE OFF-LINE",
+        classe: "erro",
+        frase: "Sem resposta do núcleo KTN-Office local.",
+      };
+    }
+    if (pendentes.length > 0) {
+      const txt =
+        pendentes.length === 1
+          ? "1 ação vermelha aguarda sua autorização."
+          : `${pendentes.length} ações vermelhas aguardam sua autorização.`;
+      return {
+        codigo: "aguardando",
+        rotulo: "AGUARDANDO VOCÊ",
+        classe: "warn",
+        frase: `${nome}, ${txt}`,
+      };
+    }
+    if (frentesAtivas.length > 0) {
+      return {
+        codigo: "trabalhando",
+        rotulo: `EM OPERAÇÃO · ${frentesAtivas.length}`,
+        classe: "ok",
+        frase: `${frentesAtivas.length} frente(s) ativa(s) sob supervisão.`,
+      };
+    }
+    if (supBloq) {
+      return {
+        codigo: "alerta",
+        rotulo: "ATENÇÃO · SUPERVISOR",
+        classe: "erro",
+        frase: `${saudacaoPorHora()}, ${nome}. Supervisor off-line — novas tarefas em espera.`,
+      };
+    }
+    return {
+      codigo: "ocioso",
+      rotulo: "STANDBY · OPERACIONAL",
+      classe: "",
+      frase: `${saudacaoPorHora()}, ${nome}. Todos os sistemas prontos.`,
+    };
+  }
+
+  function renderJarvisCore(d) {
+    const info = calcularEstadoJarvis(d);
+    $("jarvisCore")?.setAttribute("data-estado", info.codigo);
+    $("jarvisMiniOrb")?.setAttribute("data-estado", info.codigo);
+    const lbl = $("jarvisEstadoLabel");
+    if (lbl) {
+      lbl.textContent = info.rotulo;
+      lbl.className = `core-status-code ${info.classe}`.trim();
+    }
+    const saud = $("jarvisSaudacao");
+    if (saud) saud.textContent = info.frase;
+  }
+
+  function abrirModalJarvis() {
+    const info = calcularEstadoJarvis(estado);
+    const pendentes = estado?.aprovacoes?.pendentes?.length || 0;
+    const frentes = (estado?.frentes?.frentes || []).filter((f) =>
+      ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status),
+    ).length;
+    const officeTxt = estado?.office?.noAr
+      ? `Online (v${estado.office.versaoDetectada || estado.office.versaoPresa})`
+      : "Offline";
+    $("modalJarvisCorpo").innerHTML = `
+      <div><span class="pill ${esc(info.classe || "info")}">${esc(info.rotulo)}</span> <span class="pill ${estado?.office?.noAr ? "ok" : "erro"}">Office: ${esc(officeTxt)}</span></div>
+      <div>${esc(info.frase)}</div>
+      <div class="muted"><strong>Frentes ativas:</strong> ${frentes} · <strong>Aprovações pendentes:</strong> ${pendentes}</div>
+      <div class="muted"><strong>Animações HUD:</strong> ${document.body.classList.contains("sem-animacoes") ? "Reduzidas" : "Ativas"}</div>
+    `;
+    $("modalJarvis").hidden = false;
+  }
+  const fecharModalJarvis = () => { $("modalJarvis").hidden = true; };
+  $("jarvisCore")?.addEventListener("click", abrirModalJarvis);
+  $("jarvisMiniOrb")?.addEventListener("click", abrirModalJarvis);
+  $("btnFecharModalJarvis")?.addEventListener("click", fecharModalJarvis);
+  $("btnOkModalJarvis")?.addEventListener("click", fecharModalJarvis);
+  $("modalJarvis")?.addEventListener("click", (ev) => { if (ev.target === $("modalJarvis")) fecharModalJarvis(); });
+  $("btnAlternarAnimModal")?.addEventListener("click", () => {
+    aplicarAnimacoes(!document.body.classList.contains("sem-animacoes"));
+    abrirModalJarvis();
+  });
+
   function atualizarBannersContextuais() {
     const pendentes = estado?.aprovacoes?.pendentes || [];
     const aprBanner = $("bannerAprovacoes");
@@ -71,7 +216,6 @@
     $("bannerRemoto").hidden = !(modoRemoto && (ehConfig || window.innerWidth > 820));
   }
 
-  // Modo remoto (celular fora do PC): configurações e cofre ficam somente leitura.
   function aplicarModoRemoto() {
     if (!modoRemoto) return;
     $("pillRemoto").hidden = false;
@@ -102,7 +246,6 @@
   $("drawerBackdrop").addEventListener("click", () => abrirDrawer(false));
   $("btnMaisMobile").addEventListener("click", () => abrirDrawer(true));
 
-  // Troca de aba (sincroniza sidebar e bottom-nav)
   function ativarAba(tab) {
     if (!tab) return;
     abaAtual = tab;
@@ -168,7 +311,7 @@
     const noAr = !!d.office?.noAr;
     const ver = d.office?.versaoDetectada || d.office?.versaoPresa || "";
     $("statusOffice").className = `pill ${noAr ? "ok" : "erro"}`;
-    $("statusOffice").textContent = noAr ? `Office v${ver} · No ar` : "Office fora do ar";
+    $("statusOffice").textContent = noAr ? `OFFICE v${ver} · ONLINE` : "OFFICE OFF-LINE";
     $("statusOfficeMobile").className = `pill ${noAr ? "ok" : "erro"}`;
     $("statusOfficeMobile").textContent = noAr ? `Office v${ver} ✓` : "Office off";
 
@@ -218,6 +361,8 @@
           )
           .join("")
       : `<div class="muted">Nenhuma IA conectada.</div>`;
+
+    renderJarvisCore(d);
   }
 
   function renderAprovacoes(d) {
@@ -226,7 +371,7 @@
       ? pendentes
           .map(
             (item) => `
-        <div class="card vermelho">
+        <div class="card vermelho hud-brackets">
           <h3 class="card-title-row"><span class="ico">🔴</span><span class="txt">${esc(item.ferramenta)} · <span class="muted">${esc(item.agente)} (${esc(item.perfil)})</span></span></h3>
           <div><strong>Impacto:</strong> ${esc(item.impacto)}</div>
           ${item.conteudoExterno ? `<div style="color:var(--warn);margin-top:4px">⚠️ Sessão leu conteúdo externo (autoaprovação bloqueada).</div>` : ""}
@@ -238,16 +383,17 @@
         </div>`,
           )
           .join("")
-      : `<div class="card muted">Nenhuma ação vermelha aguardando aprovação.</div>`;
+      : `<div class="card muted">Nenhuma ação vermelha aguardando autorização.</div>`;
 
     document.querySelectorAll("[data-apr-id]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         try {
+          paradoAgora = false;
           await api("/aprovacoes/responder", {
             id: btn.dataset.aprId,
             aprovar: btn.dataset.aprOk === "1",
           });
-          avisar(btn.dataset.aprOk === "1" ? "Ação aprovada." : "Ação recusada.");
+          avisar(btn.dataset.aprOk === "1" ? "Autorização concedida." : "Ação recusada.");
           ultimoHashRender = "";
           await atualizar();
         } catch (e) {
@@ -273,7 +419,7 @@
       ? lista
           .map(
             (f) => `
-        <div class="card">
+        <div class="card hud-brackets">
           <h3>${esc(f.titulo)}</h3>
           <div class="pill ${f.status === "pronta" ? "ok" : f.status === "falhou" || f.status === "cancelada" ? "erro" : "warn"}">${esc(f.status)}</div>
           <p class="muted" style="margin-top:8px">IA: <strong>${esc(f.ia)}</strong>/${esc(f.modelo)} (${esc(f.canal)})</p>
@@ -282,7 +428,7 @@
         </div>`,
           )
           .join("")
-      : `<div class="card muted">Nenhuma frente aberta ainda. Peça algo na Conversa para o supervisor dividir o trabalho.</div>`;
+      : `<div class="card muted">Nenhuma frente aberta ainda. Peça algo na Conversa para o J.A.R.V.I.S. dividir o trabalho.</div>`;
   }
 
   function renderBoletins(d) {
@@ -293,7 +439,7 @@
       const sitesOk = (c.sites || []).filter((s) => s.noAr).length;
       const sitesTot = (c.sites || []).length;
       kpiEl.innerHTML = `
-        <div class="kpi"><small>Sites no ar</small><strong style="color:${sitesOk === sitesTot ? "var(--ok)" : "var(--warn)"}">${sitesOk}/${sitesTot}</strong></div>
+        <div class="kpi"><small>Sites no ar</small><strong style="color:${sitesOk === sitesTot ? "var(--ok)" : "var(--gold)"}">${sitesOk}/${sitesTot}</strong></div>
         <div class="kpi"><small>Erros Workers (24h)</small><strong style="color:${c.workers?.totalErros24h ? "var(--danger)" : "var(--ok)"}">${c.workers?.totalErros24h ?? 0}</strong></div>
         <div class="kpi"><small>E-mails novos</small><strong>${c.emails?.totalNovos ?? 0}</strong></div>
         <div class="kpi"><small>Leads Central</small><strong>${c.leads?.totalNovos ?? 0}</strong></div>
@@ -307,13 +453,13 @@
       ? lista
           .map(
             (b) => `
-        <div class="card">
-          <h3>${b.ok ? "☀️ Boletim" : "⚠️ Aviso do boletim"} · <span class="muted">${esc(fmtDataHora(b.geradoEm))}</span></h3>
+        <div class="card hud-brackets">
+          <h3>${b.ok ? "☀️ Boletim matinal" : "⚠️ Aviso do boletim"} · <span class="muted">${esc(fmtDataHora(b.geradoEm))}</span></h3>
           <pre>${esc(b.ok ? b.texto : b.aviso || "Falha")}</pre>
         </div>`,
           )
           .join("")
-      : `<div class="card muted">Nenhum boletim gerado ainda. Clique em "Rodar boletim agora" para executar a leitura verde.</div>`;
+      : `<div class="card muted">Nenhum boletim gerado ainda. Clique em "Executar varredura agora" para a leitura verde.</div>`;
   }
 
   function renderConfigs(d) {
@@ -387,27 +533,36 @@
       renderConfigs(estado);
     } catch {
       $("statusOffice").className = "pill erro";
-      $("statusOffice").textContent = "Sem conexão com a Central";
+      $("statusOffice").textContent = "SEM CONEXÃO";
       $("statusOfficeMobile").className = "pill erro";
       $("statusOfficeMobile").textContent = "Sem conexão";
+      renderJarvisCore(null);
     }
   }
 
   async function checarSelos() {
     try {
+      pensandoAgora = true;
+      paradoAgora = false;
+      renderJarvisCore(estado);
       await api("/selos/checar", {});
-      avisar("Detecção das IAs atualizada.");
+      avisar("Telemetria das IAs atualizada.");
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {
       avisar(`Erro: ${e.message}`);
+    } finally {
+      pensandoAgora = false;
+      renderJarvisCore(estado);
     }
   }
 
   $("btnPararTudo").addEventListener("click", async () => {
     try {
-      const r = await api("/parar-tudo", { motivo: "Botão Parar tudo clicado na Central de Comando." });
-      avisar(`Parado: ${r.frentesCanceladas} frente(s), ${r.aprovacoesCanceladas} aprovação(ões), ${r.tokensRevogados} token(s).`);
+      const r = await api("/parar-tudo", { motivo: "Protocolo Parar tudo acionado na Central J.A.R.V.I.S." });
+      paradoAgora = true;
+      renderJarvisCore(estado);
+      avisar(`Protocolo parado: ${r.frentesCanceladas} frente(s), ${r.aprovacoesCanceladas} aprovação(ões), ${r.tokensRevogados} token(s).`);
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {
@@ -420,15 +575,21 @@
 
   $("btnRodarBoletim").addEventListener("click", async () => {
     try {
-      avisar("Gerando boletim da manhã…");
+      pensandoAgora = true;
+      paradoAgora = false;
+      renderJarvisCore(estado);
+      avisar("J.A.R.V.I.S. executando varredura matinal…");
       const r = await api("/boletim/agora", {});
-      avisar(r.boletim?.ok ? "Boletim gerado (nível verde)." : r.boletim?.aviso || "Aviso no boletim.");
+      avisar(r.boletim?.ok ? "Varredura concluída (nível verde — nada alterado)." : r.boletim?.aviso || "Aviso no boletim.");
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {
       avisar(`Boletim: ${e.message}`);
       ultimoHashRender = "";
       await atualizar();
+    } finally {
+      pensandoAgora = false;
+      renderJarvisCore(estado);
     }
   });
 
@@ -446,7 +607,7 @@
         formato: f.formato.value.trim(),
         horarioBoletim: f.horarioBoletim.value.trim(),
       });
-      avisar("Perfil salvo.");
+      avisar("Perfil atualizado.");
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {

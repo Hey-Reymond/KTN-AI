@@ -144,7 +144,7 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     res
       .type("image/svg+xml")
       .send(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="800" font-size="22">KTN</text></svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#050a12"/><circle cx="32" cy="32" r="22" fill="none" stroke="#38d2ff" stroke-width="2.5" stroke-dasharray="18 6" opacity="0.85"/><circle cx="32" cy="32" r="14" fill="none" stroke="#7ce8ff" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#38d2ff"/></svg>`,
       );
   });
   app.use(express.static(PUBLICO));

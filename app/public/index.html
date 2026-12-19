@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>KTN-AI · Central de Comando</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23fff' font-family='system-ui' font-weight='800' font-size='22'%3EKTN%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="KTN-AI · Central de Comando inspirada no J.A.R.V.I.S. para orquestração de IAs, aprovações e telemetria.">
+  <title>KTN-AI · Central de Comando · J.A.R.V.I.S.</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2338d2ff' stroke-width='2.5' stroke-dasharray='18 6' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%237ce8ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338d2ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -12,20 +13,31 @@
     <header class="topbar">
       <div class="brand">
         <button id="btnMenuMobile" class="btn-icon mobile-only" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
-        <div class="logo" aria-hidden="true">KTN</div>
+
+        <!-- Mini núcleo reativo no cabeçalho do celular (e logo Arc no PC) -->
+        <button id="jarvisMiniOrb" class="mini-orb-btn" type="button" data-estado="ocioso" aria-label="Status do núcleo J.A.R.V.I.S." title="Abrir diagnóstico J.A.R.V.I.S.">
+          <svg class="orb-svg mini" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="ring-outer" cx="32" cy="32" r="27" />
+            <circle class="ring-mid" cx="32" cy="32" r="19" />
+            <circle class="ring-core-glow" cx="32" cy="32" r="10" />
+            <circle class="ring-core" cx="32" cy="32" r="5.5" />
+          </svg>
+        </button>
+
         <div class="brand-text">
-          <h1>KTN-AI <span class="desktop-inline">· Central de Comando</span></h1>
-          <small id="subtituloWorkspace">Carregando workspace…</small>
+          <h1>KTN-AI <span class="brand-tag">J.A.R.V.I.S.</span></h1>
+          <small id="subtituloWorkspace">Inicializando telemetria…</small>
         </div>
       </div>
 
       <div class="topbar-center desktop-only">
-        <span id="statusOffice" class="pill warn">Office: verificando…</span>
-        <span id="pillRemoto" class="pill info" hidden>📱 Acesso remoto</span>
+        <span id="statusOffice" class="pill warn">OFFICE · VERIFICANDO</span>
+        <span id="pillRemoto" class="pill info" hidden>📱 MODO REMOTO</span>
         <div id="selosContainer" class="selos-row" aria-label="Selos das IAs conectadas"></div>
       </div>
 
       <div class="topbar-right">
+        <span id="hudClock" class="hud-clock desktop-only" aria-label="Relógio do sistema">--:--:--</span>
         <button id="btnChecarSelos" class="btn ghost desktop-only" type="button" title="Checar IAs e modelos">Testar IAs</button>
         <button id="btnPararTudo" class="btn danger-solid" type="button" title="Interrompe todas as frentes, aprovações e tokens agora">
           <span class="desktop-inline">⏹ PARAR TUDO</span>
@@ -34,7 +46,7 @@
       </div>
     </header>
 
-    <!-- Faixa compacta de status e selos no celular -->
+    <!-- Faixa compacta de telemetria e selos no celular -->
     <div class="mobile-strip mobile-only">
       <span id="statusOfficeMobile" class="pill warn">Office…</span>
       <span id="pillRemotoMobile" class="pill info" hidden>📱 Remoto</span>
@@ -51,9 +63,37 @@
       <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
       <aside id="sidebar" class="sidebar" aria-label="Menu lateral">
         <div class="sidebar-mobile-head mobile-only">
-          <strong>KTN-AI · Menu</strong>
+          <span class="hud-kicker">KTN-AI // J.A.R.V.I.S.</span>
           <button id="btnFecharMenu" class="btn-icon" type="button" aria-label="Fechar menu">✕</button>
         </div>
+
+        <!-- Núcleo Holográfico J.A.R.V.I.S. (Presença reativa por estado real) -->
+        <section class="jarvis-core-card hud-brackets" aria-label="Presença J.A.R.V.I.S.">
+          <button id="jarvisCore" class="jarvis-orb-wrap" type="button" data-estado="ocioso" title="Clique para diagnóstico do sistema e controle de animações">
+            <svg class="orb-svg" viewBox="0 0 160 160" aria-hidden="true">
+              <defs>
+                <radialGradient id="jarvisGlowGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--orb-color)" stop-opacity="0.72" />
+                  <stop offset="55%" stop-color="var(--orb-color)" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="var(--orb-color)" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="80" cy="80" r="74" fill="url(#jarvisGlowGrad)" class="orb-aura" />
+              <circle class="ring-ticks" cx="80" cy="80" r="68" />
+              <circle class="ring-outer" cx="80" cy="80" r="58" />
+              <circle class="ring-arc-accent" cx="80" cy="80" r="50" />
+              <circle class="ring-mid" cx="80" cy="80" r="39" />
+              <circle class="ring-inner" cx="80" cy="80" r="27" />
+              <circle class="ring-core-glow" cx="80" cy="80" r="16" />
+              <circle class="ring-core" cx="80" cy="80" r="9" />
+            </svg>
+          </button>
+          <div class="core-meta">
+            <span id="jarvisEstadoLabel" class="core-status-code">STANDBY · PRONTO</span>
+            <p id="jarvisSaudacao" class="core-greeting">Sistemas KTN em inicialização.</p>
+          </div>
+        </section>
+
         <nav class="nav" aria-label="Navegação principal">
           <button class="nav-item active" data-tab="conversa"><span>💬 Conversa</span></button>
           <button class="nav-item" data-tab="frentes"><span>🧩 Frentes</span><span id="badgeFrentes" class="count">0</span></button>
@@ -87,8 +127,9 @@
         <section id="tab-frentes" class="tab-panel">
           <div class="panel-header">
             <div>
-              <h2>Frentes paralelas (Modo Coordenador)</h2>
-              <p class="muted">Supervisor Claude divide o trabalho, estagiários executam e fazem revisão cruzada.</p>
+              <span class="hud-kicker">ORQUESTRAÇÃO // MODO COORDENADOR</span>
+              <h2>Frentes paralelas</h2>
+              <p class="muted">Supervisor Claude divide o trabalho, estagiários executam e realizam revisão cruzada.</p>
             </div>
           </div>
           <div id="listaFrentes" class="cards-grid"></div>
@@ -98,11 +139,12 @@
         <section id="tab-aprovacoes" class="tab-panel">
           <div class="panel-header">
             <div>
+              <span class="hud-kicker">PROTOCOLO DE SEGURANÇA // NÍVEL VERMELHO</span>
               <h2>Fila única de aprovações</h2>
-              <p class="muted">Ações vermelhas sempre aguardam o seu clique e nunca oferecem "Sempre permitir".</p>
+              <p class="muted">Ações críticas sempre aguardam sua autorização em 1 clique e nunca oferecem "Sempre permitir".</p>
             </div>
           </div>
-          <h3 class="sec-title">Pendentes</h3>
+          <h3 class="sec-title">Aguardando autorização</h3>
           <div id="listaAprovacoesPendentes" class="stack"></div>
           <h3 class="sec-title" style="margin-top:22px">Histórico recente</h3>
           <div id="listaAprovacoesHistorico" class="stack"></div>
@@ -112,10 +154,11 @@
         <section id="tab-boletim" class="tab-panel">
           <div class="panel-header">
             <div>
-              <h2>Boletim da manhã KTN</h2>
-              <p class="muted">Somente leitura (nível verde): sites no ar, erros nos Workers, e-mails por caixa e leads da Central. Usa chave de API do Claude.</p>
+              <span class="hud-kicker">TELEMETRIA DIÁRIA // NÍVEL VERDE</span>
+              <h2>Boletim matinal KTN</h2>
+              <p class="muted">Leitura autônoma sem mutações: sites, Workers Cloudflare, e-mails por caixa e leads da Central via API do Claude.</p>
             </div>
-            <button id="btnRodarBoletim" class="btn primary" type="button">☀️ Rodar boletim agora</button>
+            <button id="btnRodarBoletim" class="btn primary" type="button">☀️ Executar varredura agora</button>
           </div>
           <div id="boletimKpis" class="kpi-grid" hidden></div>
           <div id="listaBoletins" class="stack"></div>
@@ -125,11 +168,12 @@
         <section id="tab-perfil" class="tab-panel">
           <div class="panel-header">
             <div>
+              <span class="hud-kicker">IDENTIDADE // WORKSPACE</span>
               <h2>Configurações → Perfil</h2>
-              <p class="muted">Salvo em <code>config/workspace.json</code>. Lido pelo supervisor em conversas, boletins e avisos.</p>
+              <p class="muted">Salvo em <code>config/workspace.json</code>. Lido pelo J.A.R.V.I.S. em conversas, boletins e avisos.</p>
             </div>
           </div>
-          <form id="formPerfil" class="form-card">
+          <form id="formPerfil" class="form-card hud-brackets">
             <label>Nome completo <input name="nome" required></label>
             <label>Como te chamar <input name="comoChamar" required></label>
             <label>Tom das respostas <input name="tom" required></label>
@@ -143,11 +187,12 @@
         <section id="tab-pastas" class="tab-panel">
           <div class="panel-header">
             <div>
+              <span class="hud-kicker">PERÍMETRO DE ARQUIVOS // WORKSPACE</span>
               <h2>Configurações → Pastas</h2>
-              <p class="muted">A IA só cria, clona e altera arquivos dentro destas três raízes.</p>
+              <p class="muted">As IAs só criam, clonam e alteram arquivos dentro destas três raízes autorizadas.</p>
             </div>
           </div>
-          <form id="formPastas" class="form-card">
+          <form id="formPastas" class="form-card hud-brackets">
             <label>Pasta de trabalho <input name="trabalho" required></label>
             <label>Pasta de dados (fora do git) <input name="dados" required></label>
             <label>Pasta da biblioteca <input name="biblioteca" required></label>
@@ -159,6 +204,7 @@
         <section id="tab-contas" class="tab-panel">
           <div class="panel-header">
             <div>
+              <span class="hud-kicker">DIRETÓRIO INTERNO // SEM CREDENCIAIS</span>
               <h2>Configurações → Contas da empresa</h2>
               <p class="muted">Apenas identificação e finalidade (<code>config/accounts.yaml</code>). Senhas e tokens literais são recusados; use <code>secret://nome</code>.</p>
             </div>
@@ -170,21 +216,26 @@
         <section id="tab-sistema" class="tab-panel">
           <div class="panel-header">
             <div>
+              <span class="hud-kicker">DIAGNÓSTICO // AUDITORIA & COFRE</span>
               <h2>Sistema, Cofre e Auditoria</h2>
               <p class="muted" id="caminhoAuditoria">Log de auditoria JSONL em disco</p>
             </div>
+            <label class="toggle-hud">
+              <input id="chkReduzirAnim" type="checkbox">
+              <span>Reduzir animações do HUD</span>
+            </label>
           </div>
           <div class="two-col">
-            <div class="card">
+            <div class="card hud-brackets">
               <h3>Cofre do sistema (fora do git)</h3>
               <div id="listaCofre" class="chips-wrap" style="margin-bottom:14px"></div>
               <form id="formCofre" class="inline-form">
-                <input name="nome" placeholder="nome (ex.: claude-api)" required>
+                <input name="nome" placeholder="ex.: claude-api" required>
                 <input name="valor" type="password" placeholder="valor do segredo" required>
                 <button class="btn primary somentepc" type="submit">Guardar no cofre</button>
               </form>
             </div>
-            <div class="card">
+            <div class="card hud-brackets">
               <h3>Auditoria recente</h3>
               <div id="listaAuditoria" class="log-list"></div>
             </div>
@@ -217,7 +268,7 @@
 
   <!-- Modal de detalhes de um selo de IA -->
   <div id="modalSelo" class="modal-backdrop" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
+    <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
       <div class="modal-head">
         <h3 id="modalSeloTitulo">IA</h3>
         <button id="btnFecharModalSelo" class="btn-icon" type="button" aria-label="Fechar">✕</button>
@@ -226,6 +277,21 @@
       <div class="acoes-card">
         <button id="btnRetestarSelo" class="btn primary" type="button">Testar de novo</button>
         <button id="btnOkModalSelo" class="btn" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de diagnóstico do núcleo J.A.R.V.I.S. -->
+  <div id="modalJarvis" class="modal-backdrop" hidden>
+    <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalJarvisTitulo">
+      <div class="modal-head">
+        <h3 id="modalJarvisTitulo">Núcleo J.A.R.V.I.S. · Diagnóstico</h3>
+        <button id="btnFecharModalJarvis" class="btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modalJarvisCorpo" class="stack"></div>
+      <div class="acoes-card">
+        <button id="btnAlternarAnimModal" class="btn" type="button">Alternar animações</button>
+        <button id="btnOkModalJarvis" class="btn primary" type="button">Entendido</button>
       </div>
     </div>
   </div>

@@ -27,8 +27,8 @@ function criarJanela(urlCentral, urlOffice) {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    title: "KTN-AI · Central de Comando",
-    backgroundColor: "#0d1117",
+    title: "KTN-AI · J.A.R.V.I.S.",
+    backgroundColor: "#050a12",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),

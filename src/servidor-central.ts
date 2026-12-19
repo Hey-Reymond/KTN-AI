@@ -8,7 +8,17 @@ import { AgendadorBoletim } from "./boletim/agendador.js";
 import type { ConfigLeitoresBoletim } from "./boletim/leitores.js";
 import type { OpcoesSinteseBoletim } from "./boletim/sintetizar.js";
 import { CofreSistemaKtn, type CofreKtn } from "./cofre.js";
+import { GerenciadorConectoresMcp } from "./conectores/gerenciador.js";
+import {
+  FERRAMENTAS_MCP_LEITURA,
+  GerenciadorServidorMcpCentral,
+  montarServidorMcpCentral,
+  type NomeFerramentaMcpCentral,
+} from "./mcp-servidor.js";
 import { GerenciadorProcessoOffice, type OpcoesProcessoOffice } from "./office-processo.js";
+import { PainelCustos } from "./operacao/custos.js";
+import { SecretarioEmail } from "./operacao/secretario.js";
+import { VigiaSites } from "./operacao/vigia.js";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLICO = path.join(RAIZ, "app", "public");
@@ -32,6 +42,7 @@ export interface OpcoesCentral {
   sinteseOverride?: OpcoesSinteseBoletim;
   ntfyOverride?: { topico?: string; servidor?: string };
   iniciarAgendador?: boolean;
+  iniciarVigia?: boolean;
   aoGerarBoletim?: (texto: string, ok: boolean) => void;
 }
 
@@ -41,6 +52,11 @@ export interface ServidorCentral {
   url: string;
   office: GerenciadorProcessoOffice;
   boletim: AgendadorBoletim;
+  conectores: GerenciadorConectoresMcp;
+  mcpServidor: GerenciadorServidorMcpCentral;
+  vigia: VigiaSites;
+  secretario: SecretarioEmail;
+  custos: PainelCustos;
   cofre: CofreKtn;
   fechar: () => Promise<void>;
 }
@@ -52,6 +68,7 @@ const SEGREDOS_CONHECIDOS = [
   "gmail-oauth",
   "resend",
   "central-leitura",
+  "github-token",
 ];
 
 async function proxyOffice(officeUrl: string, rota: string, corpo?: unknown) {
@@ -69,10 +86,12 @@ async function proxyOffice(officeUrl: string, rota: string, corpo?: unknown) {
 }
 
 /**
- * Sobe a Central de Comando do KTN-AI:
- * 1. Sobe o servidor do KTN-Office como processo filho (versão presa + workspace config).
- * 2. Liga o agendador do Boletim da manhã (Fase 5).
- * 3. Expõe a tela da Central de Comando + API `/central/*` em 127.0.0.1.
+ * Sobe a Central de Comando do KTN-AI (Versões 1 e 2 · Fases 1 a 8):
+ * - Fase 1: KTN-Office como processo filho (versão presa + workspace config)
+ * - Fases 2-5: Config/Cofre, Supervisor+Codex, Aprovações 1 clique, Parar tudo, Boletim da manhã
+ * - Fase 6: Conectores MCP padrão (stdio + HTTP + catálogo + guarda contra tool poisoning)
+ * - Fase 7: KTN-AI como servidor MCP em 127.0.0.1 com token por programa
+ * - Fase 8: Vigia dos sites, Secretário de e-mail (rascunhos amarelos) e Painel de custo
  */
 export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<ServidorCentral> {
   const portaCentral = opcoes.portaCentral ?? Number(process.env.KTN_AI_PORT ?? 7790);
@@ -85,7 +104,6 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
   });
   await office.iniciar();
 
-  // Lê workspace.json para montar leitores fixos do boletim da manhã.
   const wsJson = JSON.parse(readFileSync(path.join(workspaceDir, "workspace.json"), "utf8")) as {
     pastas?: { dados?: string };
     usuario?: { comoChamar?: string; tom?: string; formato?: string; horarioBoletim?: string };
@@ -113,6 +131,25 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     timeoutMs: opcoes.leitoresOverride?.timeoutMs,
   };
 
+  const ntfyCfg = opcoes.ntfyOverride ?? {
+    topico: wsJson.notificacoes?.ntfyTopico,
+    servidor: wsJson.notificacoes?.ntfyServidor,
+  };
+
+  const custos = new PainelCustos(dirDados);
+  const conectores = new GerenciadorConectoresMcp(dirDados, cofre);
+  const mcpServidor = new GerenciadorServidorMcpCentral(dirDados);
+  const vigia = new VigiaSites({
+    sites: leitores.sites,
+    intervaloMin: 5,
+    timeoutMs: leitores.timeoutMs,
+    ntfy: ntfyCfg,
+  });
+  const secretario = new SecretarioEmail(dirDados, cofre, {
+    gmailBaseUrl: leitores.gmail?.base,
+    tokenRef: leitores.gmail?.tokenRef,
+  });
+
   const boletim = new AgendadorBoletim(
     {
       horario: wsJson.usuario?.horarioBoletim || "08:00",
@@ -124,19 +161,28 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
         formato: wsJson.usuario?.formato,
         ...opcoes.sinteseOverride,
       },
-      ntfy: opcoes.ntfyOverride ?? {
-        topico: wsJson.notificacoes?.ntfyTopico,
-        servidor: wsJson.notificacoes?.ntfyServidor,
-      },
+      ntfy: ntfyCfg,
       officeUrl: office.url,
-      aoGerar: (b) => opcoes.aoGerarBoletim?.(b.ok ? b.texto : b.aviso || "", b.ok),
+      aoGerar: (b) => {
+        if (b.ok && b.tokens) {
+          custos.registrar({
+            ia: "claude",
+            modelo: b.modelo || "claude-haiku-4-5",
+            nivel: "basico",
+            canal: "api",
+            tokensEntrada: b.tokens.entrada,
+            tokensSaida: b.tokens.saida,
+            tarefa: "Boletim da manhã",
+          });
+        }
+        opcoes.aoGerarBoletim?.(b.ok ? b.texto : b.aviso || "", b.ok);
+      },
     },
     cofre,
   );
 
-  if (opcoes.iniciarAgendador !== false) {
-    boletim.iniciar();
-  }
+  if (opcoes.iniciarAgendador !== false) boletim.iniciar();
+  if (opcoes.iniciarVigia !== false) vigia.iniciar();
 
   const app = express();
   app.use(express.json({ limit: "20mb" }));
@@ -144,10 +190,29 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     res
       .type("image/svg+xml")
       .send(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#050a12"/><circle cx="32" cy="32" r="22" fill="none" stroke="#38d2ff" stroke-width="2.5" stroke-dasharray="18 6" opacity="0.85"/><circle cx="32" cy="32" r="14" fill="none" stroke="#7ce8ff" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#38d2ff"/></svg>`,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#050a12"/><circle cx="32" cy="32" r="22" fill="none" stroke="#2dd4ff" stroke-width="2.5" stroke-dasharray="18 6" opacity="0.85"/><circle cx="32" cy="32" r="14" fill="none" stroke="#8ef0ff" stroke-width="2"/><circle cx="32" cy="32" r="6" fill="#2dd4ff"/></svg>`,
       );
   });
   app.use(express.static(PUBLICO));
+
+  // Fase 7: KTN-AI como servidor MCP padrão em 127.0.0.1/mcp
+  montarServidorMcpCentral(app, mcpServidor, {
+    boletim,
+    vigia,
+    officeUrl: () => office.url,
+    estadoResumo: async () => {
+      const saude = await office.verificarSaude();
+      const apr = saude.noAr ? (await proxyOffice(office.url, "/api/v1/aprovacoes")).body : { pendentes: [] };
+      const fr = saude.noAr ? (await proxyOffice(office.url, "/api/v1/frentes")).body : { frentes: [] };
+      return {
+        office: saude,
+        aprovacoesPendentes: (apr.pendentes ?? []).length,
+        frentesAtivas: (fr.frentes ?? []).filter((f: any) => ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status)).length,
+        vigia: vigia.estado(),
+        custosMes: custos.resumoMes(),
+      };
+    },
+  });
 
   const protegido = (req: Request, res: Response, next: NextFunction) => {
     if (req.get("X-KTN-AI") !== "1") {
@@ -156,6 +221,16 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     }
     next();
   };
+
+  const tentar =
+    (fn: (req: Request, res: Response) => Promise<unknown> | unknown) => async (req: Request, res: Response) => {
+      try {
+        const out = await fn(req, res);
+        if (!res.headersSent) res.json(out ?? { ok: true });
+      } catch (e) {
+        if (!res.headersSent) res.status(400).json({ erro: e instanceof Error ? e.message : String(e) });
+      }
+    };
 
   const central = express.Router();
 
@@ -183,6 +258,8 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     }
 
     const cofreStatus = Object.fromEntries(SEGREDOS_CONHECIDOS.map((k) => [k, cofre.existe(k)]));
+    const addrAtual = servidor.address();
+    const portaAtual = typeof addrAtual === "object" && addrAtual ? addrAtual.port : portaCentral;
 
     res.json({
       ok: true,
@@ -194,6 +271,21 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
       auditoria,
       boletins: boletim.listar(10),
       cofreStatus,
+      // Versão 2 (Fases 6, 7 e 8)
+      conectores: conectores.listar(),
+      catalogoConectores: conectores.catalogo(),
+      historicoConectores: conectores.historicoChamadas(30),
+      mcpServidor: {
+        ligado: mcpServidor.ligado,
+        endpoint: `http://127.0.0.1:${portaAtual}/mcp`,
+        clientes: mcpServidor.listarClientes(),
+      },
+      vigia: vigia.estado(),
+      secretario: {
+        caixas: leitores.caixas,
+        rascunhos: secretario.listar(20),
+      },
+      custos: custos.resumoMes(),
     });
   });
 
@@ -209,7 +301,6 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     const r = await proxyOffice(office.url, "/api/v1/aprovacoes/responder", {
       id: req.body?.id,
       aprovar: !!req.body?.aprovar,
-      // Na Central de Comando, ações vermelhas NUNCA enviam sempre: true.
       sempre: false,
     });
     res.status(r.status).json(r.body);
@@ -247,20 +338,82 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     res.status(r.status).json(r.body);
   });
 
-  central.post("/cofre/definir", protegido, (req, res) => {
-    try {
-      const nome = String(req.body?.nome ?? "").trim();
-      const valor = String(req.body?.valor ?? "").trim();
-      if (!nome || !valor) {
-        res.status(400).json({ erro: "Informe o nome do segredo e o valor." });
-        return;
-      }
-      cofre.definir(nome, valor);
-      res.json({ ok: true, nome, salvo: true });
-    } catch (e) {
-      res.status(400).json({ erro: e instanceof Error ? e.message : String(e) });
-    }
-  });
+  central.post("/cofre/definir", protegido, tentar((req) => {
+    const nome = String(req.body?.nome ?? "").trim();
+    const valor = String(req.body?.valor ?? "").trim();
+    if (!nome || !valor) throw new Error("Informe o nome do segredo e o valor.");
+    cofre.definir(nome, valor);
+    return { ok: true, nome, salvo: true };
+  }));
+
+  // ---------- Fase 6: Conectores MCP ----------
+  central.post("/conectores/catalogo", protegido, tentar((req) => ({
+    conector: conectores.adicionarDoCatalogo(String(req.body?.id ?? ""), {
+      confirmadoComandoLocal: !!req.body?.confirmadoComandoLocal,
+    }),
+  })));
+  central.post("/conectores/adicionar", protegido, tentar((req) => ({
+    conector: conectores.adicionar(req.body ?? {}),
+  })));
+  central.post("/conectores/alternar", protegido, tentar((req) => ({
+    conector: conectores.alternarConector(String(req.body?.id ?? ""), !!req.body?.habilitado),
+  })));
+  central.post("/conectores/testar", protegido, tentar((req) => conectores.testarEListarFerramentas(String(req.body?.id ?? ""))));
+  central.post("/conectores/ferramenta", protegido, tentar((req) => ({
+    ferramenta: conectores.configurarFerramenta(String(req.body?.id ?? ""), String(req.body?.ferramenta ?? ""), {
+      habilitada: typeof req.body?.habilitada === "boolean" ? req.body.habilitada : undefined,
+      nivel: req.body?.nivel,
+      aceitarNovaDescricao: !!req.body?.aceitarNovaDescricao,
+    }),
+  })));
+  central.post("/conectores/chamar", protegido, tentar((req) => conectores.chamarFerramenta({
+    conectorId: String(req.body?.id ?? ""),
+    ferramenta: String(req.body?.ferramenta ?? ""),
+    args: req.body?.args,
+    agente: String(req.body?.agente ?? "claude"),
+    perfil: String(req.body?.perfil ?? "orquestrador"),
+    aprovadoPeloHumano: !!req.body?.aprovadoPeloHumano,
+  })));
+  central.post("/conectores/remover", protegido, tentar((req) => ({
+    removido: conectores.remover(String(req.body?.id ?? "")),
+  })));
+
+  // ---------- Fase 7: KTN-AI como Servidor MCP ----------
+  central.post("/mcp-servidor/alternar", protegido, tentar((req) => {
+    mcpServidor.definirLigado(!!req.body?.ligado);
+    return { ligado: mcpServidor.ligado };
+  }));
+  central.post("/mcp-servidor/cliente", protegido, tentar((req) => {
+    const ferramentas: NomeFerramentaMcpCentral[] = Array.isArray(req.body?.ferramentas)
+      ? req.body.ferramentas
+      : [...FERRAMENTAS_MCP_LEITURA];
+    return mcpServidor.criarCliente(String(req.body?.nome ?? ""), ferramentas);
+  }));
+  central.post("/mcp-servidor/revogar", protegido, tentar((req) => ({
+    revogado: mcpServidor.revogarCliente(String(req.body?.id ?? "")),
+  })));
+
+  // ---------- Fase 8: Vigia, Secretário e Painel de Custo ----------
+  central.post("/vigia/verificar", protegido, tentar(() => vigia.verificarAgora()));
+  central.post("/secretario/rascunho", protegido, tentar((req) =>
+    secretario.criarRascunho({
+      caixa: String(req.body?.caixa ?? "contato@"),
+      para: String(req.body?.para ?? ""),
+      assunto: String(req.body?.assunto ?? ""),
+      corpo: String(req.body?.corpo ?? ""),
+    }),
+  ));
+  central.post("/custos/registrar", protegido, tentar((req) => ({
+    registro: custos.registrar({
+      ia: String(req.body?.ia ?? "claude"),
+      modelo: String(req.body?.modelo ?? "desconhecido"),
+      nivel: req.body?.nivel,
+      canal: req.body?.canal === "cli" ? "cli" : "api",
+      tokensEntrada: Number(req.body?.tokensEntrada) || 0,
+      tokensSaida: Number(req.body?.tokensSaida) || 0,
+      tarefa: req.body?.tarefa,
+    }),
+  })));
 
   app.use("/central", central);
 
@@ -278,9 +431,15 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     url: `http://127.0.0.1:${portaReal}`,
     office,
     boletim,
+    conectores,
+    mcpServidor,
+    vigia,
+    secretario,
+    custos,
     cofre,
     fechar: async () => {
       boletim.parar();
+      vigia.parar();
       await new Promise<void>((resolve) => servidor.close(() => resolve()));
       await office.parar();
     },

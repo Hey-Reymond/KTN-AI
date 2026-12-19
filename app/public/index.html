@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="KTN-AI · Central de Comando inspirada no J.A.R.V.I.S. para orquestração de IAs, aprovações e telemetria.">
+  <meta name="description" content="KTN-AI · Central de Comando futurista inspirada no J.A.R.V.I.S. para orquestração de IAs, conectores MCP, aprovações e telemetria.">
   <title>KTN-AI · Central de Comando · J.A.R.V.I.S.</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2338d2ff' stroke-width='2.5' stroke-dasharray='18 6' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%237ce8ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338d2ff'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%232dd4ff' stroke-width='2.5' stroke-dasharray='18 6' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%238ef0ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%232dd4ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -14,7 +14,6 @@
       <div class="brand">
         <button id="btnMenuMobile" class="btn-icon mobile-only" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
 
-        <!-- Mini núcleo reativo no cabeçalho do celular (e logo Arc no PC) -->
         <button id="jarvisMiniOrb" class="mini-orb-btn" type="button" data-estado="ocioso" aria-label="Status do núcleo J.A.R.V.I.S." title="Abrir diagnóstico J.A.R.V.I.S.">
           <svg class="orb-svg mini" viewBox="0 0 64 64" aria-hidden="true">
             <circle class="ring-outer" cx="32" cy="32" r="27" />
@@ -46,7 +45,6 @@
       </div>
     </header>
 
-    <!-- Faixa compacta de telemetria e selos no celular -->
     <div class="mobile-strip mobile-only">
       <span id="statusOfficeMobile" class="pill warn">Office…</span>
       <span id="pillRemotoMobile" class="pill info" hidden>📱 Remoto</span>
@@ -56,7 +54,7 @@
     <div id="alertaSupervisor" class="banner erro" hidden></div>
     <div id="bannerAprovacoes" class="banner alerta" hidden></div>
     <div id="bannerRemoto" class="banner info-banner" hidden>
-      📱 Modo remoto: configurações e cofre ficam somente no PC.
+      📱 Modo remoto: configurações, conectores e cofre ficam somente no PC.
     </div>
 
     <div class="workspace">
@@ -67,31 +65,37 @@
           <button id="btnFecharMenu" class="btn-icon" type="button" aria-label="Fechar menu">✕</button>
         </div>
 
-        <!-- Núcleo Holográfico J.A.R.V.I.S. (Presença reativa por estado real) -->
-        <section class="jarvis-core-card hud-brackets" aria-label="Presença J.A.R.V.I.S.">
+        <!-- Núcleo Holográfico 7 Camadas + Osciloscópio ao Vivo -->
+        <section class="jarvis-core-card hud-brackets hud-chamfer" aria-label="Presença J.A.R.V.I.S.">
           <button id="jarvisCore" class="jarvis-orb-wrap" type="button" data-estado="ocioso" title="Clique para diagnóstico do sistema e controle de animações">
-            <svg class="orb-svg" viewBox="0 0 160 160" aria-hidden="true">
+            <svg class="orb-svg" viewBox="0 0 180 180" aria-hidden="true">
               <defs>
                 <radialGradient id="jarvisGlowGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="var(--orb-color)" stop-opacity="0.72" />
-                  <stop offset="55%" stop-color="var(--orb-color)" stop-opacity="0.14" />
+                  <stop offset="0%" stop-color="var(--orb-color)" stop-opacity="0.78" />
+                  <stop offset="52%" stop-color="var(--orb-color)" stop-opacity="0.18" />
                   <stop offset="100%" stop-color="var(--orb-color)" stop-opacity="0" />
                 </radialGradient>
               </defs>
-              <circle cx="80" cy="80" r="74" fill="url(#jarvisGlowGrad)" class="orb-aura" />
-              <circle class="ring-ticks" cx="80" cy="80" r="68" />
-              <circle class="ring-outer" cx="80" cy="80" r="58" />
-              <circle class="ring-arc-accent" cx="80" cy="80" r="50" />
-              <circle class="ring-mid" cx="80" cy="80" r="39" />
-              <circle class="ring-inner" cx="80" cy="80" r="27" />
-              <circle class="ring-core-glow" cx="80" cy="80" r="16" />
-              <circle class="ring-core" cx="80" cy="80" r="9" />
+              <circle cx="90" cy="90" r="84" fill="url(#jarvisGlowGrad)" class="orb-aura" />
+              <circle class="ring-compass" cx="90" cy="90" r="78" />
+              <circle class="ring-outer" cx="90" cy="90" r="66" />
+              <circle class="ring-arc-accent" cx="90" cy="90" r="57" />
+              <circle class="ring-mid" cx="90" cy="90" r="45" />
+              <polygon class="ring-hex" points="90,56 119,73 119,107 90,124 61,107 61,73" />
+              <g class="ring-orbit-group">
+                <circle class="orbit-node" cx="90" cy="24" r="3" />
+                <circle class="orbit-node" cx="147" cy="123" r="2.6" />
+                <circle class="orbit-node" cx="33" cy="123" r="2.6" />
+              </g>
+              <circle class="ring-core-glow" cx="90" cy="90" r="20" />
+              <circle class="ring-core" cx="90" cy="90" r="10.5" />
             </svg>
           </button>
           <div class="core-meta">
             <span id="jarvisEstadoLabel" class="core-status-code">STANDBY · PRONTO</span>
             <p id="jarvisSaudacao" class="core-greeting">Sistemas KTN em inicialização.</p>
           </div>
+          <canvas id="jarvisWave" class="jarvis-wave" width="220" height="26" aria-hidden="true"></canvas>
         </section>
 
         <nav class="nav" aria-label="Navegação principal">
@@ -99,6 +103,10 @@
           <button class="nav-item" data-tab="frentes"><span>🧩 Frentes</span><span id="badgeFrentes" class="count">0</span></button>
           <button class="nav-item" data-tab="aprovacoes"><span>🛡️ Aprovações</span><span id="badgeAprovacoes" class="count danger">0</span></button>
           <button class="nav-item" data-tab="boletim"><span>☀️ Boletim</span></button>
+          <div class="nav-sep">Operação · V2</div>
+          <button class="nav-item" data-tab="conectores"><span>🔌 Conectores MCP</span><span id="badgeConectores" class="count">0</span></button>
+          <button class="nav-item" data-tab="operacao"><span>📡 Vigia & Custos</span></button>
+          <button class="nav-item" data-tab="mcpserver"><span>🔗 Servidor MCP</span></button>
           <div class="nav-sep">Configurações</div>
           <button class="nav-item" data-tab="perfil"><span>👤 Perfil</span></button>
           <button class="nav-item" data-tab="pastas"><span>📁 Pastas</span></button>
@@ -162,6 +170,125 @@
           </div>
           <div id="boletimKpis" class="kpi-grid" hidden></div>
           <div id="listaBoletins" class="stack"></div>
+        </section>
+
+        <!-- Fase 6: Aba Conectores MCP -->
+        <section id="tab-conectores" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <span class="hud-kicker">CAMADA 1 // PADRÃO MCP OFICIAL</span>
+              <h2>Conectores MCP</h2>
+              <p class="muted">Conecte servidores MCP (stdio ou HTTP/HTTPS) ou instale do catálogo da KTN. Ferramentas novas sempre entram vermelhas até você classificar.</p>
+            </div>
+          </div>
+
+          <h3 class="sec-title">Conectores configurados</h3>
+          <div id="listaConectores" class="stack" style="margin-bottom:22px"></div>
+
+          <div class="two-col">
+            <div class="card hud-brackets">
+              <h3>Adicionar servidor MCP personalizado</h3>
+              <form id="formConectorCustom" class="stack" style="margin-top:10px">
+                <label class="muted">ID curto <input name="id" placeholder="ex.: notion-interno" required></label>
+                <label class="muted">Nome <input name="nome" placeholder="ex.: Notion KTN" required></label>
+                <label class="muted">Transporte
+                  <select name="tipo">
+                    <option value="mcp-http">Remoto (MCP HTTP / HTTPS)</option>
+                    <option value="mcp-stdio">Local (MCP stdio com versão fixa)</option>
+                  </select>
+                </label>
+                <label class="muted">URL HTTPS (para remoto) <input name="url" placeholder="https://mcp.exemplo.com/mcp"></label>
+                <label class="muted">Comando local (para stdio) <input name="comando" placeholder="npx -y pacote@1.2.3"></label>
+                <label class="muted">Segredo no cofre (opcional) <input name="segredoRef" placeholder="secret://nome-do-token"></label>
+                <button class="btn primary somentepc" type="submit">Adicionar conector</button>
+              </form>
+            </div>
+            <div class="card hud-brackets">
+              <h3>Catálogo oficial KTN (1 clique)</h3>
+              <div id="listaCatalogoConectores" class="stack" style="max-height:420px;overflow-y:auto"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Fase 8: Aba Vigia, Secretário e Custos -->
+        <section id="tab-operacao" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <span class="hud-kicker">OPERAÇÃO AUTÔNOMA // FASE 8</span>
+              <h2>Vigia dos sites, Secretário & Custos</h2>
+              <p class="muted">Monitoramento contínuo (verde), rascunhos de e-mail por caixa (amarelo — nunca envia sozinho) e painel de custo real.</p>
+            </div>
+            <button id="btnChecarVigia" class="btn primary" type="button">📡 Checar sites agora</button>
+          </div>
+
+          <div id="custosKpis" class="kpi-grid"></div>
+
+          <div class="two-col">
+            <div class="card hud-brackets">
+              <h3>Vigia dos sites (nível verde)</h3>
+              <div id="listaVigiaSites" class="stack" style="margin-bottom:12px"></div>
+              <h3 style="margin-top:14px">Alertas recentes</h3>
+              <div id="listaVigiaAlertas" class="log-list"></div>
+            </div>
+
+            <div class="card hud-brackets">
+              <h3>Secretário de e-mail · Rascunhos (amarelo)</h3>
+              <p class="muted" style="margin-bottom:10px">Salva rascunho no Gmail sem nunca disparar envio automático.</p>
+              <form id="formRascunho" class="stack" style="margin-bottom:14px">
+                <div class="inline-form">
+                  <select name="caixa">
+                    <option value="contato@">contato@</option>
+                    <option value="suporte@">suporte@</option>
+                    <option value="financeiro@">financeiro@</option>
+                    <option value="kaua@">kaua@</option>
+                  </select>
+                  <input name="para" placeholder="cliente@empresa.com" required>
+                </div>
+                <input name="assunto" placeholder="Assunto do rascunho" required>
+                <textarea name="corpo" rows="3" placeholder="Texto do rascunho de resposta…" required></textarea>
+                <button class="btn primary" type="submit">✉️ Salvar rascunho (amarelo)</button>
+              </form>
+              <div id="listaRascunhos" class="stack"></div>
+            </div>
+          </div>
+
+          <div class="card hud-brackets" style="margin-top:16px">
+            <h3>Detalhamento de custos por IA (custo desconhecido nunca aparece como R$ 0)</h3>
+            <div id="listaCustosIa" class="cards-grid" style="margin-top:10px"></div>
+          </div>
+        </section>
+
+        <!-- Fase 7: Aba KTN-AI como Servidor MCP -->
+        <section id="tab-mcpserver" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <span class="hud-kicker">INTEGRAÇÃO LOCAL // 127.0.0.1</span>
+              <h2>KTN-AI como servidor MCP</h2>
+              <p class="muted">Permite que Claude Desktop, Cursor ou VS Code leiam o boletim, status e biblioteca com token individual (somente leitura por padrão).</p>
+            </div>
+            <label class="toggle-hud">
+              <input id="chkMcpServidor" type="checkbox" class="somentepc">
+              <span>Servidor MCP ativo</span>
+            </label>
+          </div>
+
+          <div class="two-col">
+            <div class="card hud-brackets">
+              <h3>Emitir token para programa cliente</h3>
+              <p class="muted" id="mcpEndpointTxt" style="margin-bottom:10px">Endpoint: http://127.0.0.1:7790/mcp</p>
+              <form id="formMcpCliente" class="stack">
+                <label class="muted">Programa cliente <input name="nome" placeholder="ex.: Claude Desktop, Cursor, VS Code" required></label>
+                <label class="toggle-hud"><input type="checkbox" name="permPedir"> Permitir enviar pedido ao supervisor (ações vermelhas continuam na fila)</label>
+                <button class="btn primary somentepc" type="submit">Gerar token exclusivo</button>
+              </form>
+              <div id="novoTokenBox" class="card" style="margin-top:12px" hidden></div>
+            </div>
+
+            <div class="card hud-brackets">
+              <h3>Clientes autorizados</h3>
+              <div id="listaMcpClientes" class="stack"></div>
+            </div>
+          </div>
         </section>
 
         <!-- Aba Perfil -->
@@ -244,7 +371,6 @@
       </main>
     </div>
 
-    <!-- Barra inferior fixa para celular -->
     <nav class="bottom-nav mobile-only" aria-label="Navegação rápida celular">
       <button class="bnav-item active" data-tab="conversa">
         <span class="bnav-ico">💬</span><span>Conversa</span>
@@ -266,7 +392,6 @@
     </nav>
   </div>
 
-  <!-- Modal de detalhes de um selo de IA -->
   <div id="modalSelo" class="modal-backdrop" hidden>
     <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
       <div class="modal-head">
@@ -281,7 +406,6 @@
     </div>
   </div>
 
-  <!-- Modal de diagnóstico do núcleo J.A.R.V.I.S. -->
   <div id="modalJarvis" class="modal-backdrop" hidden>
     <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalJarvisTitulo">
       <div class="modal-head">

@@ -5,6 +5,7 @@
   let abaAtual = "conversa";
   let pensandoAgora = false;
   let paradoAgora = false;
+  let estadoOrbAtual = "ocioso";
 
   const params = new URLSearchParams(window.location.search);
   const modoRemoto =
@@ -52,7 +53,67 @@
   atualizarRelogio();
   setInterval(atualizarRelogio, 1000);
 
-  // Preferência de animações (desligável pelo usuário)
+  // Osciloscópio / espectro holográfico reativo do núcleo J.A.R.V.I.S.
+  const CORES_ONDA = {
+    ocioso: "#2dd4ff",
+    pensando: "#8ef0ff",
+    trabalhando: "#26f0a8",
+    aguardando: "#ffbe3d",
+    alerta: "#ff3358",
+    parado: "#ff3358",
+  };
+  let faseOnda = 0;
+  function desenharOnda() {
+    const canvas = $("jarvisWave");
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const cor = CORES_ONDA[estadoOrbAtual] || "#2dd4ff";
+        const reduzido =
+          document.body.classList.contains("sem-animacoes") ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          estadoOrbAtual === "parado";
+
+        const amp =
+          estadoOrbAtual === "parado"
+            ? 0.5
+            : estadoOrbAtual === "trabalhando" || estadoOrbAtual === "pensando"
+              ? 9
+              : estadoOrbAtual === "aguardando" || estadoOrbAtual === "alerta"
+                ? 7
+                : 4;
+        const vel =
+          estadoOrbAtual === "trabalhando" || estadoOrbAtual === "pensando"
+            ? 0.14
+            : estadoOrbAtual === "aguardando" || estadoOrbAtual === "alerta"
+              ? 0.1
+              : 0.045;
+        if (!reduzido) faseOnda += vel;
+
+        ctx.strokeStyle = cor;
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = cor;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const env = Math.sin((x / w) * Math.PI);
+          const y =
+            h / 2 +
+            (Math.sin(x * 0.08 + faseOnda) * amp + Math.sin(x * 0.19 - faseOnda * 1.4) * (amp * 0.35)) * env;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+    }
+    requestAnimationFrame(desenharOnda);
+  }
+  requestAnimationFrame(desenharOnda);
+
   function aplicarAnimacoes(reduzir) {
     document.body.classList.toggle("sem-animacoes", !!reduzir);
     const chk = $("chkReduzirAnim");
@@ -86,7 +147,6 @@
     return dados;
   }
 
-  /** Calcula o estado real do núcleo J.A.R.V.I.S. (ocioso / pensando / trabalhando / aguardando / alerta / parado). */
   function calcularEstadoJarvis(d) {
     const nome = d?.workspace?.workspace?.usuario?.comoChamar || "Kaua";
     const pendentes = d?.aprovacoes?.pendentes || [];
@@ -97,67 +157,30 @@
     const supBloq = !!d?.selos?.supervisorBloqueado;
 
     if (paradoAgora) {
-      return {
-        codigo: "parado",
-        rotulo: "PROTOCOLO PARADO",
-        classe: "erro",
-        frase: `${nome}, todas as frentes e tokens foram interrompidos.`,
-      };
+      return { codigo: "parado", rotulo: "PROTOCOLO PARADO", classe: "erro", frase: `${nome}, todas as frentes e tokens foram interrompidos.` };
     }
     if (pensandoAgora) {
-      return {
-        codigo: "pensando",
-        rotulo: "PROCESSANDO",
-        classe: "",
-        frase: "Executando diagnóstico em modo somente leitura…",
-      };
+      return { codigo: "pensando", rotulo: "PROCESSANDO", classe: "", frase: "Executando varredura em modo somente leitura…" };
     }
     if (!officeNoAr) {
-      return {
-        codigo: "alerta",
-        rotulo: "OFFICE OFF-LINE",
-        classe: "erro",
-        frase: "Sem resposta do núcleo KTN-Office local.",
-      };
+      return { codigo: "alerta", rotulo: "OFFICE OFF-LINE", classe: "erro", frase: "Sem resposta do núcleo KTN-Office local." };
     }
     if (pendentes.length > 0) {
-      const txt =
-        pendentes.length === 1
-          ? "1 ação vermelha aguarda sua autorização."
-          : `${pendentes.length} ações vermelhas aguardam sua autorização.`;
-      return {
-        codigo: "aguardando",
-        rotulo: "AGUARDANDO VOCÊ",
-        classe: "warn",
-        frase: `${nome}, ${txt}`,
-      };
+      const txt = pendentes.length === 1 ? "1 ação vermelha aguarda sua autorização." : `${pendentes.length} ações vermelhas aguardam sua autorização.`;
+      return { codigo: "aguardando", rotulo: "AGUARDANDO VOCÊ", classe: "warn", frase: `${nome}, ${txt}` };
     }
     if (frentesAtivas.length > 0) {
-      return {
-        codigo: "trabalhando",
-        rotulo: `EM OPERAÇÃO · ${frentesAtivas.length}`,
-        classe: "ok",
-        frase: `${frentesAtivas.length} frente(s) ativa(s) sob supervisão.`,
-      };
+      return { codigo: "trabalhando", rotulo: `EM OPERAÇÃO · ${frentesAtivas.length}`, classe: "ok", frase: `${frentesAtivas.length} frente(s) ativa(s) sob supervisão.` };
     }
     if (supBloq) {
-      return {
-        codigo: "alerta",
-        rotulo: "ATENÇÃO · SUPERVISOR",
-        classe: "erro",
-        frase: `${saudacaoPorHora()}, ${nome}. Supervisor off-line — novas tarefas em espera.`,
-      };
+      return { codigo: "alerta", rotulo: "ATENÇÃO · SUPERVISOR", classe: "erro", frase: `${saudacaoPorHora()}, ${nome}. Supervisor off-line — novas tarefas em espera.` };
     }
-    return {
-      codigo: "ocioso",
-      rotulo: "STANDBY · OPERACIONAL",
-      classe: "",
-      frase: `${saudacaoPorHora()}, ${nome}. Todos os sistemas prontos.`,
-    };
+    return { codigo: "ocioso", rotulo: "STANDBY · OPERACIONAL", classe: "", frase: `${saudacaoPorHora()}, ${nome}. Todos os sistemas prontos.` };
   }
 
   function renderJarvisCore(d) {
     const info = calcularEstadoJarvis(d);
+    estadoOrbAtual = info.codigo;
     $("jarvisCore")?.setAttribute("data-estado", info.codigo);
     $("jarvisMiniOrb")?.setAttribute("data-estado", info.codigo);
     const lbl = $("jarvisEstadoLabel");
@@ -172,16 +195,13 @@
   function abrirModalJarvis() {
     const info = calcularEstadoJarvis(estado);
     const pendentes = estado?.aprovacoes?.pendentes?.length || 0;
-    const frentes = (estado?.frentes?.frentes || []).filter((f) =>
-      ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status),
-    ).length;
-    const officeTxt = estado?.office?.noAr
-      ? `Online (v${estado.office.versaoDetectada || estado.office.versaoPresa})`
-      : "Offline";
+    const frentes = (estado?.frentes?.frentes || []).filter((f) => ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status)).length;
+    const officeTxt = estado?.office?.noAr ? `Online (v${estado.office.versaoDetectada || estado.office.versaoPresa})` : "Offline";
     $("modalJarvisCorpo").innerHTML = `
       <div><span class="pill ${esc(info.classe || "info")}">${esc(info.rotulo)}</span> <span class="pill ${estado?.office?.noAr ? "ok" : "erro"}">Office: ${esc(officeTxt)}</span></div>
       <div>${esc(info.frase)}</div>
       <div class="muted"><strong>Frentes ativas:</strong> ${frentes} · <strong>Aprovações pendentes:</strong> ${pendentes}</div>
+      <div class="muted"><strong>Conectores MCP:</strong> ${(estado?.conectores || []).length} · <strong>Servidor MCP:</strong> ${estado?.mcpServidor?.ligado ? "Ativo" : "Desligado"}</div>
       <div class="muted"><strong>Animações HUD:</strong> ${document.body.classList.contains("sem-animacoes") ? "Reduzidas" : "Ativas"}</div>
     `;
     $("modalJarvis").hidden = false;
@@ -201,10 +221,7 @@
     const pendentes = estado?.aprovacoes?.pendentes || [];
     const aprBanner = $("bannerAprovacoes");
     if (pendentes.length > 0 && abaAtual !== "aprovacoes") {
-      const txt =
-        pendentes.length === 1
-          ? "1 ação vermelha aguardando sua aprovação"
-          : `${pendentes.length} ações vermelhas aguardando sua aprovação`;
+      const txt = pendentes.length === 1 ? "1 ação vermelha aguardando sua aprovação" : `${pendentes.length} ações vermelhas aguardando sua aprovação`;
       aprBanner.innerHTML = `<span><strong>${txt}</strong></span><button type="button" class="btn ok" id="btnIrAprovacoes">Ver agora</button>`;
       aprBanner.hidden = false;
       $("btnIrAprovacoes").addEventListener("click", () => ativarAba("aprovacoes"));
@@ -212,7 +229,7 @@
       aprBanner.hidden = true;
     }
 
-    const ehConfig = ["perfil", "pastas", "contas", "sistema"].includes(abaAtual);
+    const ehConfig = ["perfil", "pastas", "contas", "sistema", "conectores", "mcpserver"].includes(abaAtual);
     $("bannerRemoto").hidden = !(modoRemoto && (ehConfig || window.innerWidth > 820));
   }
 
@@ -222,17 +239,18 @@
     $("pillRemotoMobile").hidden = false;
     document.querySelectorAll(".somentepc").forEach((el) => {
       el.disabled = true;
-      el.title = "Alterações de configuração e cofre ficam somente no PC.";
+      el.title = "Alterações de configuração, conectores e cofre ficam somente no PC.";
     });
-    document.querySelectorAll("#formPerfil input, #formPastas input, #formCofre input").forEach((inp) => {
-      inp.disabled = true;
-      inp.readOnly = true;
-    });
+    document
+      .querySelectorAll("#formPerfil input, #formPastas input, #formCofre input, #formConectorCustom input, #formConectorCustom select, #formMcpCliente input")
+      .forEach((inp) => {
+        inp.disabled = true;
+        inp.readOnly = true;
+      });
     atualizarBannersContextuais();
   }
   aplicarModoRemoto();
 
-  // Drawer mobile
   function abrirDrawer(abrir) {
     const sb = $("sidebar");
     const bd = $("drawerBackdrop");
@@ -259,7 +277,6 @@
     btn.addEventListener("click", () => ativarAba(btn.dataset.tab));
   });
 
-  // Modal de detalhes do selo de IA
   function abrirModalSelo(seloId) {
     const selo = (estado?.selos?.selos || []).find((s) => s.id === seloId);
     if (!selo) return;
@@ -349,6 +366,8 @@
     bFrMob.textContent = String(frentesAtivas.length);
     bFrMob.hidden = frentesAtivas.length === 0;
 
+    $("badgeConectores").textContent = String((d.conectores || []).length);
+
     $("listaEquipe").innerHTML = selos.length
       ? selos
           .map(
@@ -389,10 +408,7 @@
       btn.addEventListener("click", async () => {
         try {
           paradoAgora = false;
-          await api("/aprovacoes/responder", {
-            id: btn.dataset.aprId,
-            aprovar: btn.dataset.aprOk === "1",
-          });
+          await api("/aprovacoes/responder", { id: btn.dataset.aprId, aprovar: btn.dataset.aprOk === "1" });
           avisar(btn.dataset.aprOk === "1" ? "Autorização concedida." : "Ação recusada.");
           ultimoHashRender = "";
           await atualizar();
@@ -404,12 +420,7 @@
 
     const hist = (d.aprovacoes?.historico || []).filter((i) => i.status !== "pendente");
     $("listaAprovacoesHistorico").innerHTML = hist.length
-      ? hist
-          .slice(0, 20)
-          .map(
-            (i) => `<div class="card"><strong>${esc(i.ferramenta)}</strong> · ${esc(i.status)} · <span class="muted">${esc(i.impacto)}</span></div>`,
-          )
-          .join("")
+      ? hist.slice(0, 20).map((i) => `<div class="card"><strong>${esc(i.ferramenta)}</strong> · ${esc(i.status)} · <span class="muted">${esc(i.impacto)}</span></div>`).join("")
       : `<div class="muted">Sem histórico ainda.</div>`;
   }
 
@@ -462,6 +473,239 @@
       : `<div class="card muted">Nenhum boletim gerado ainda. Clique em "Executar varredura agora" para a leitura verde.</div>`;
   }
 
+  function renderConectores(d) {
+    const lista = d.conectores || [];
+    $("listaConectores").innerHTML = lista.length
+      ? lista
+          .map((c) => {
+            const tools = Object.values(c.ferramentas || {});
+            const stCls = c.incompleto ? "warn" : c.habilitado ? "ok" : "erro";
+            const stTxt = c.incompleto ? "incompleto (falta segredo no cofre)" : c.habilitado ? "ligado" : "desligado";
+            return `
+          <div class="card hud-brackets">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3>🔌 ${esc(c.nome)} <span class="pill ${stCls}">${stTxt}</span> <span class="pill">${esc(c.tipo)}</span></h3>
+                <p class="muted">${esc(c.url || `${c.comando || ""} ${(c.args || []).join(" ")}`)} · Perfis: ${esc((c.perfis || []).join(", "))}</p>
+              </div>
+              <div class="acoes-card" style="margin:0">
+                <button class="btn somentepc" data-con-testar="${esc(c.id)}" ${modoRemoto ? "disabled" : ""}>Testar e listar</button>
+                <button class="btn somentepc" data-con-toggle="${esc(c.id)}" data-con-hab="${c.habilitado ? "0" : "1"}" ${modoRemoto ? "disabled" : ""}>${c.habilitado ? "Desligar" : "Ligar"}</button>
+                <button class="btn danger-outline somentepc" data-con-rm="${esc(c.id)}" ${modoRemoto ? "disabled" : ""}>Remover</button>
+              </div>
+            </div>
+            ${
+              tools.length
+                ? `<div class="stack" style="margin-top:12px">${tools
+                    .map(
+                      (t) => `
+                  <div class="tool-row">
+                    <div>
+                      <strong>${esc(t.nome)}</strong>
+                      ${t.alertaMudancaDescricao ? `<span class="pill erro">⚠️ Descrição mudou!</span>` : ""}
+                      <div class="muted">${esc(t.descricao || "Sem descrição")}</div>
+                    </div>
+                    <select class="somentepc" data-tool-con="${esc(c.id)}" data-tool-nome="${esc(t.nome)}" ${modoRemoto ? "disabled" : ""}>
+                      <option value="verde" ${t.nivel === "verde" ? "selected" : ""}>🟢 Verde</option>
+                      <option value="amarelo" ${t.nivel === "amarelo" ? "selected" : ""}>🟡 Amarelo</option>
+                      <option value="vermelho" ${t.nivel === "vermelho" ? "selected" : ""}>🔴 Vermelho</option>
+                    </select>
+                  </div>`,
+                    )
+                    .join("")}</div>`
+                : `<p class="muted" style="margin-top:8px">Clique em "Testar e listar" para descobrir as ferramentas MCP.</p>`
+            }
+          </div>`;
+          })
+          .join("")
+      : `<div class="card muted">Nenhum conector MCP adicionado ainda. Escolha no catálogo abaixo ou adicione um servidor MCP personalizado.</div>`;
+
+    document.querySelectorAll("[data-con-testar]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          pensandoAgora = true;
+          renderJarvisCore(estado);
+          const r = await api("/conectores/testar", { id: btn.dataset.conTestar });
+          avisar(r.alertasDescricao?.length ? `⚠️ Descrição alterada em: ${r.alertasDescricao.join(", ")}` : "Ferramentas MCP atualizadas.");
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro no conector: ${e.message}`);
+        } finally {
+          pensandoAgora = false;
+          renderJarvisCore(estado);
+        }
+      });
+    });
+    document.querySelectorAll("[data-con-toggle]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/conectores/alternar", { id: btn.dataset.conToggle, habilitado: btn.dataset.conHab === "1" });
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro: ${e.message}`);
+        }
+      });
+    });
+    document.querySelectorAll("[data-con-rm]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/conectores/remover", { id: btn.dataset.conRm });
+          avisar("Conector removido.");
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro: ${e.message}`);
+        }
+      });
+    });
+    document.querySelectorAll("[data-tool-con]").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        try {
+          await api("/conectores/ferramenta", { id: sel.dataset.toolCon, ferramenta: sel.dataset.toolNome, nivel: sel.value });
+          avisar(`Nível de ${sel.dataset.toolNome} atualizado para ${sel.value}.`);
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro: ${e.message}`);
+        }
+      });
+    });
+
+    const cat = d.catalogoConectores || [];
+    $("listaCatalogoConectores").innerHTML = cat
+      .map(
+        (item) => `
+      <div class="tool-row">
+        <div>
+          <strong>${esc(item.nome)}</strong> <span class="pill ${item.segredoNoCofre ? "ok" : "warn"}">${item.segredoNoCofre ? "cofre ok" : "falta cofre"}</span>
+          <div class="muted">${esc(item.descricao)}</div>
+        </div>
+        <button class="btn somentepc" data-cat-add="${esc(item.id)}" data-cat-tipo="${esc(item.tipo)}" ${item.instalado || modoRemoto ? "disabled" : ""}>
+          ${item.instalado ? "Instalado" : "+ Adicionar"}
+        </button>
+      </div>`,
+      )
+      .join("");
+
+    document.querySelectorAll("[data-cat-add]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/conectores/catalogo", {
+            id: btn.dataset.catAdd,
+            confirmadoComandoLocal: btn.dataset.catTipo === "mcp-stdio",
+          });
+          avisar(`Conector ${btn.dataset.catAdd} adicionado.`);
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro: ${e.message}`);
+        }
+      });
+    });
+  }
+
+  function renderOperacao(d) {
+    const c = d.custos || { mes: "", totalUsdConhecido: 0, temCustoDesconhecido: false, chamadasApi: 0, chamadasAssinatura: 0, porIa: {} };
+    const totalTxt = c.temCustoDesconhecido
+      ? `US$ ${c.totalUsdConhecido.toFixed(4)}+`
+      : c.chamadasApi > 0
+        ? `US$ ${c.totalUsdConhecido.toFixed(4)}`
+        : "Sem gasto API";
+    $("custosKpis").innerHTML = `
+      <div class="kpi"><small>Mês (${esc(c.mes || "-")})</small><strong>${esc(totalTxt)}</strong></div>
+      <div class="kpi"><small>Chamadas API</small><strong>${c.chamadasApi}</strong></div>
+      <div class="kpi"><small>Chamadas Assinatura</small><strong>${c.chamadasAssinatura}</strong></div>
+      <div class="kpi"><small>Rascunhos prontos</small><strong>${(d.secretario?.rascunhos || []).length}</strong></div>
+    `;
+
+    const sites = d.vigia?.sites || [];
+    $("listaVigiaSites").innerHTML = sites.length
+      ? sites
+          .map(
+            (s) => `
+          <div class="tool-row">
+            <div><strong>${esc(s.nome)}</strong><div class="muted">${esc(s.url)}</div></div>
+            <span class="pill ${s.noAr ? "ok" : "erro"}">${s.noAr ? `NO AR · ${s.latenciaMs}ms` : `FORA · ${s.statusHttp || s.erro || "erro"}`}</span>
+          </div>`,
+          )
+          .join("")
+      : `<div class="muted">Clique em "Checar sites agora" para a primeira medição.</div>`;
+
+    const alertas = d.vigia?.alertas || [];
+    $("listaVigiaAlertas").innerHTML = alertas.length
+      ? alertas.map((a) => `<div class="log-row"><span class="ts">${esc(fmtDataHora(a.quando))}</span><strong>${a.tipo === "caiu" ? "🔴 CAIU" : "🟢 VOLTOU"}</strong><span>${esc(a.site)}: ${esc(a.detalhe)}</span></div>`).join("")
+      : `<div class="muted">Sem alertas registrados.</div>`;
+
+    const rasc = d.secretario?.rascunhos || [];
+    $("listaRascunhos").innerHTML = rasc.length
+      ? rasc
+          .slice(0, 10)
+          .map(
+            (r) => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <strong>${esc(r.assunto)}</strong>
+              <span class="pill warn">RASCUNHO AMARELO · NÃO ENVIADO</span>
+            </div>
+            <p class="muted">${esc(r.caixa)} → ${esc(r.para)} · ${r.salvoNoGmail ? "Salvo no Gmail" : "Salvo localmente"}</p>
+          </div>`,
+          )
+          .join("")
+      : `<div class="muted">Nenhum rascunho criado ainda.</div>`;
+
+    const porIa = Object.entries(c.porIa || {});
+    $("listaCustosIa").innerHTML = porIa.length
+      ? porIa
+          .map(
+            ([ia, info]) => `
+          <div class="card">
+            <h3>${esc(ia.toUpperCase())}</h3>
+            <div><strong>${esc(info.exibicao)}</strong></div>
+            <p class="muted">${info.chamadas} chamada(s) · ${info.tokensEntrada + info.tokensSaida} tokens</p>
+          </div>`,
+          )
+          .join("")
+      : `<div class="muted">Nenhum consumo registrado neste mês.</div>`;
+  }
+
+  function renderMcpServidor(d) {
+    const m = d.mcpServidor || { ligado: false, endpoint: "", clientes: [] };
+    const chk = $("chkMcpServidor");
+    if (chk) chk.checked = !!m.ligado;
+    $("mcpEndpointTxt").textContent = `Endpoint local (127.0.0.1): ${m.endpoint}`;
+
+    const clientes = m.clientes || [];
+    $("listaMcpClientes").innerHTML = clientes.length
+      ? clientes
+          .map(
+            (c) => `
+          <div class="tool-row">
+            <div>
+              <strong>${esc(c.nome)}</strong> <span class="pill">${esc(c.prefixoToken)}</span>
+              <div class="muted">Ferramentas: ${esc((c.ferramentas || []).join(", "))}</div>
+            </div>
+            <button class="btn danger-outline somentepc" data-mcp-rev="${esc(c.id)}" ${modoRemoto ? "disabled" : ""}>Revogar</button>
+          </div>`,
+          )
+          .join("")
+      : `<div class="muted">Nenhum programa cliente autorizado ainda.</div>`;
+
+    document.querySelectorAll("[data-mcp-rev]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/mcp-servidor/revogar", { id: btn.dataset.mcpRev });
+          avisar("Token revogado.");
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) {
+          avisar(`Erro: ${e.message}`);
+        }
+      });
+    });
+  }
+
   function renderConfigs(d) {
     const ws = d.workspace?.workspace;
     if (ws?.usuario) {
@@ -501,21 +745,13 @@
 
     const cofre = d.cofreStatus || {};
     $("listaCofre").innerHTML = Object.entries(cofre)
-      .map(
-        ([k, ok]) =>
-          `<div class="pill ${ok ? "ok" : "warn"}">${ok ? "✓" : "○"} secret://${esc(k)} (${ok ? "no cofre" : "ausente"})</div>`,
-      )
+      .map(([k, ok]) => `<div class="pill ${ok ? "ok" : "warn"}">${ok ? "✓" : "○"} secret://${esc(k)} (${ok ? "no cofre" : "ausente"})</div>`)
       .join("");
 
     $("caminhoAuditoria").textContent = d.auditoria?.arquivo ? `Log JSONL: ${d.auditoria.arquivo}` : "Log de auditoria em disco";
     const regs = d.auditoria?.registros || [];
     $("listaAuditoria").innerHTML = regs.length
-      ? regs
-          .slice(0, 50)
-          .map(
-            (r) => `<div class="log-row"><span class="ts">${esc(r.quando.slice(11, 19))}</span><strong>[${esc(r.nivel || r.status)}]</strong><span>${esc(r.agente)}: ${esc(r.impacto)}</span></div>`,
-          )
-          .join("")
+      ? regs.slice(0, 50).map((r) => `<div class="log-row"><span class="ts">${esc(r.quando.slice(11, 19))}</span><strong>[${esc(r.nivel || r.status)}]</strong><span>${esc(r.agente)}: ${esc(r.impacto)}</span></div>`).join("")
       : `<div class="muted">Sem registros ainda.</div>`;
   }
 
@@ -530,6 +766,9 @@
       renderAprovacoes(estado);
       renderFrentes(estado);
       renderBoletins(estado);
+      renderConectores(estado);
+      renderOperacao(estado);
+      renderMcpServidor(estado);
       renderConfigs(estado);
     } catch {
       $("statusOffice").className = "pill erro";
@@ -590,6 +829,100 @@
     } finally {
       pensandoAgora = false;
       renderJarvisCore(estado);
+    }
+  });
+
+  $("btnChecarVigia")?.addEventListener("click", async () => {
+    try {
+      pensandoAgora = true;
+      renderJarvisCore(estado);
+      const r = await api("/vigia/verificar", {});
+      avisar(`Vigia: ${(r.resultados || []).length} site(s) verificado(s).`);
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro no vigia: ${e.message}`);
+    } finally {
+      pensandoAgora = false;
+      renderJarvisCore(estado);
+    }
+  });
+
+  $("formConectorCustom")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (modoRemoto) return avisar("Conectores só podem ser adicionados no PC.");
+    const f = ev.target;
+    const tipo = f.tipo.value;
+    const cmdPartes = f.comando.value.trim().split(/\s+/).filter(Boolean);
+    try {
+      await api("/conectores/adicionar", {
+        id: f.id.value.trim(),
+        nome: f.nome.value.trim(),
+        tipo,
+        url: tipo === "mcp-http" ? f.url.value.trim() : undefined,
+        comando: tipo === "mcp-stdio" ? cmdPartes[0] : undefined,
+        args: tipo === "mcp-stdio" ? cmdPartes.slice(1) : undefined,
+        segredoRef: f.segredoRef.value.trim() || undefined,
+        confirmadoComandoLocal: tipo === "mcp-stdio",
+      });
+      f.reset();
+      avisar("Conector MCP adicionado.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro: ${e.message}`);
+    }
+  });
+
+  $("formRascunho")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    try {
+      await api("/secretario/rascunho", {
+        caixa: f.caixa.value,
+        para: f.para.value.trim(),
+        assunto: f.assunto.value.trim(),
+        corpo: f.corpo.value.trim(),
+      });
+      f.assunto.value = "";
+      f.corpo.value = "";
+      avisar("Rascunho salvo (amarelo — nada foi enviado).");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro: ${e.message}`);
+    }
+  });
+
+  $("chkMcpServidor")?.addEventListener("change", async (ev) => {
+    if (modoRemoto) return;
+    try {
+      await api("/mcp-servidor/alternar", { ligado: ev.target.checked });
+      avisar(ev.target.checked ? "Servidor MCP local ligado." : "Servidor MCP local desligado.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro: ${e.message}`);
+    }
+  });
+
+  $("formMcpCliente")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (modoRemoto) return avisar("Tokens MCP só podem ser gerados no PC.");
+    const f = ev.target;
+    const ferramentas = ["ler_boletim", "status_central", "buscar_biblioteca", "status_sites"];
+    if (f.permPedir.checked) ferramentas.push("pedir_ao_supervisor");
+    try {
+      const r = await api("/mcp-servidor/cliente", { nome: f.nome.value.trim(), ferramentas });
+      f.reset();
+      const box = $("novoTokenBox");
+      box.innerHTML = `<strong>Token gerado (salve agora, não aparece de novo):</strong><pre>${esc(r.token)}</pre>`;
+      box.hidden = false;
+      avisar("Token MCP gerado.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro: ${e.message}`);
     }
   });
 

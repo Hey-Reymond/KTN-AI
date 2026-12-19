@@ -241,20 +241,23 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     let aprovacoes = { pendentes: [], historico: [] };
     let frentes = { supervisorId: "claude", maxFrentes: 4, frentes: [] };
     let auditoria = { arquivo: "", registros: [] };
+    let historico = null;
 
     if (saudeOffice.noAr) {
-      const [wsR, selosR, aprR, frR, audR] = await Promise.all([
+      const [wsR, selosR, aprR, frR, audR, histR] = await Promise.all([
         proxyOffice(office.url, "/api/v1/workspace"),
         proxyOffice(office.url, "/api/v1/selos?apenasConectadas=1&semLocais=1"),
         proxyOffice(office.url, "/api/v1/aprovacoes"),
         proxyOffice(office.url, "/api/v1/frentes"),
         proxyOffice(office.url, "/api/v1/auditoria?limite=80"),
+        proxyOffice(office.url, "/api/historico/status"),
       ]);
       if (wsR.status === 200) workspace = wsR.body;
       if (selosR.status === 200) selos = selosR.body;
       if (aprR.status === 200) aprovacoes = aprR.body;
       if (frR.status === 200) frentes = frR.body;
       if (audR.status === 200) auditoria = audR.body;
+      if (histR.status === 200) historico = histR.body;
     }
 
     const cofreStatus = Object.fromEntries(SEGREDOS_CONHECIDOS.map((k) => [k, cofre.existe(k)]));
@@ -269,6 +272,7 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
       aprovacoes,
       frentes,
       auditoria,
+      historico,
       boletins: boletim.listar(10),
       cofreStatus,
       // Versão 2 (Fases 6, 7 e 8)
@@ -325,6 +329,11 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
 
   central.post("/workspace/pastas", protegido, async (req, res) => {
     const r = await proxyOffice(office.url, "/api/v1/workspace/pastas", req.body);
+    res.status(r.status).json(r.body);
+  });
+
+  central.post("/historico/sincronizar", protegido, async (_req, res) => {
+    const r = await proxyOffice(office.url, "/api/historico/sincronizar", {});
     res.status(r.status).json(r.body);
   });
 

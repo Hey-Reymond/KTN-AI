@@ -313,10 +313,11 @@
   }
 
   function urlOfficeMesmoHost(office) {
-    if (!office?.porta) return office?.url ? office.url + "/" : "";
+    const sufixo = modoRemoto ? "/?remoto=1" : "/";
+    if (!office?.porta) return office?.url ? office.url + sufixo : "";
     const host = window.location.hostname || "127.0.0.1";
     const proto = window.location.protocol === "https:" ? "https:" : "http:";
-    return `${proto}//${host}:${office.porta}/`;
+    return `${proto}//${host}:${office.porta}${sufixo}`;
   }
 
   function renderTopbar(d) {
@@ -332,9 +333,13 @@
     $("statusOfficeMobile").className = `pill ${noAr ? "ok" : "erro"}`;
     $("statusOfficeMobile").textContent = noAr ? `Office v${ver} ✓` : "Office off";
 
-    if (noAr && !officeFrameCarregado) {
-      $("officeFrame").src = urlOfficeMesmoHost(d.office);
-      officeFrameCarregado = true;
+    if (noAr) {
+      const alvoFrame = urlOfficeMesmoHost(d.office);
+      if (!officeFrameCarregado || $("officeFrame").dataset.urlAlvo !== alvoFrame) {
+        $("officeFrame").src = alvoFrame;
+        $("officeFrame").dataset.urlAlvo = alvoFrame;
+        officeFrameCarregado = true;
+      }
     }
 
     const selos = d.selos?.selos || [];
@@ -724,7 +729,21 @@
         f.trabalho.value = ws.pastas.trabalho || "";
         f.dados.value = ws.pastas.dados || "";
         f.biblioteca.value = ws.pastas.biblioteca || "";
+        if (f.historico) f.historico.value = ws.pastas.historico || d.historico?.pasta || "";
       }
+    }
+    if (d.historico && $("resumoPastaHistorico")) {
+      const h = d.historico;
+      const tam = h.bytesTotais > 1024 * 1024
+        ? `${(h.bytesTotais / 1024 / 1024).toFixed(2)} MB`
+        : `${Math.max(1, Math.round((h.bytesTotais || 0) / 1024))} KB`;
+      $("resumoPastaHistorico").textContent = `Pasta ativa no disco: ${h.pasta}`;
+      $("kpiHistorico").innerHTML = [
+        `<span class="pill info">💬 ${h.totalConversas ?? 0} conversa(s)</span>`,
+        `<span class="pill ok">📝 ${h.totalMensagens ?? 0} mensagem(ns)</span>`,
+        `<span class="pill warn">📎 ${h.totalArquivos ?? 0} arquivo(s)</span>`,
+        `<span class="pill">💾 ${tam}</span>`,
+      ].join("");
     }
 
     const acc = d.workspace?.accounts;
@@ -957,12 +976,25 @@
         trabalho: f.trabalho.value.trim(),
         dados: f.dados.value.trim(),
         biblioteca: f.biblioteca.value.trim(),
+        historico: f.historico?.value.trim() || undefined,
       });
-      avisar("Raízes de pastas atualizadas.");
+      avisar("Raízes e pasta de histórico atualizadas e sincronizadas.");
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {
       avisar(`Erro: ${e.message}`);
+    }
+  });
+
+  $("btnSincronizarHistorico")?.addEventListener("click", async () => {
+    if (modoRemoto) return avisar("Sincronização manual de disco fica somente no PC.");
+    try {
+      const r = await api("/historico/sincronizar", {});
+      avisar(`Histórico sincronizado: ${r.totalConversas} conversa(s), ${r.totalMensagens} mensagem(ns) e ${r.totalArquivos} arquivo(s).`);
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) {
+      avisar(`Erro ao sincronizar histórico: ${e.message}`);
     }
   });
 

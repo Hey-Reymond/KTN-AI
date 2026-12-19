@@ -314,17 +314,27 @@
         <section id="tab-pastas" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">PERÍMETRO DE ARQUIVOS // WORKSPACE</span>
-              <h2>Configurações → Pastas</h2>
-              <p class="muted">As IAs só criam, clonam e alteram arquivos dentro destas três raízes autorizadas.</p>
+              <span class="hud-kicker">PERÍMETRO DE ARQUIVOS // WORKSPACE & HISTÓRICO</span>
+              <h2>Configurações → Pastas & Histórico</h2>
+              <p class="muted">As IAs trabalham nestas raízes autorizadas. A pasta de Histórico guarda permanentemente TODAS as conversas, memórias e arquivos (acessíveis entre chats e no remoto).</p>
+            </div>
+            <button id="btnSincronizarHistorico" class="btn somentepc" type="button">🔄 Sincronizar histórico agora</button>
+          </div>
+          <div class="two-col">
+            <form id="formPastas" class="form-card hud-brackets">
+              <label>Pasta de trabalho <input name="trabalho" required></label>
+              <label>Pasta de dados (banco e logs fora do git) <input name="dados" required></label>
+              <label>Pasta da biblioteca <input name="biblioteca" required></label>
+              <label>Pasta de histórico completo (conversas, memórias e arquivos) <input name="historico" placeholder="D:/KTN/historico" required></label>
+              <button class="btn primary somentepc" type="submit">Salvar raízes e aplicar</button>
+            </form>
+            <div class="card hud-brackets">
+              <h3>Arquivo permanente de conversas</h3>
+              <p class="muted" id="resumoPastaHistorico" style="margin-bottom:10px">Carregando status do histórico…</p>
+              <div id="kpiHistorico" class="chips-wrap" style="margin-bottom:10px"></div>
+              <p class="muted">Cada chat separado cria uma pasta própria com <code>conversa.md</code>, <code>mensagens.jsonl</code>, <code>memoria.md</code> e <code>arquivos/</code>. Todas as IAs podem consultar qualquer conversa anterior quando precisarem de contexto.</p>
             </div>
           </div>
-          <form id="formPastas" class="form-card hud-brackets">
-            <label>Pasta de trabalho <input name="trabalho" required></label>
-            <label>Pasta de dados (fora do git) <input name="dados" required></label>
-            <label>Pasta da biblioteca <input name="biblioteca" required></label>
-            <button class="btn primary somentepc" type="submit">Salvar raízes</button>
-          </form>
         </section>
 
         <!-- Aba Contas -->

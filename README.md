@@ -1,6 +1,6 @@
 # KTN-AI · Central de Comando (Versão 1)
 
-App desktop privado da KTN. Usa o **[KTN-Office](https://github.com/Hey-Reymond/KTN-Office)** (versão presa `0.6.0`) como cérebro e orquestrador e o **[KTN-Bridge](https://github.com/Hey-Reymond/KTN-Bridge)** como executor.
+App desktop privado da KTN. Usa o **[KTN-Office](https://github.com/Hey-Reymond/KTN-Office)** (versão presa `0.7.0`) como cérebro e orquestrador e o **[KTN-Bridge](https://github.com/Hey-Reymond/KTN-Bridge)** como executor.
 
 ## Regra de ouro
 - Nada da KTN vai para os repositórios públicos (`KTN-Office`, `KTN-Bridge`).

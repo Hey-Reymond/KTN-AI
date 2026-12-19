@@ -50,9 +50,9 @@ export function localizarPastaOfficeServer(custom?: string): string {
 export function versaoOfficePresa(): string {
   try {
     const pkg = JSON.parse(readFileSync(path.join(RAIZ_KTN_AI, "package.json"), "utf8"));
-    return String(pkg?.ktnDeps?.officeVersion || "0.6.0");
+    return String(pkg?.ktnDeps?.officeVersion || "0.7.0");
   } catch {
-    return "0.6.0";
+    return "0.7.0";
   }
 }
 

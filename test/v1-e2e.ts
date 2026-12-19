@@ -204,7 +204,7 @@ try {
   const st1 = await centralReq("/estado");
   assert.equal(st1.status, 200);
   assert.equal(st1.body.office.noAr, true, "KTN-Office filho deve estar no ar");
-  assert.equal(st1.body.office.versaoDetectada, "0.6.0");
+  assert.equal(st1.body.office.versaoDetectada, "0.7.0");
   assert.equal(st1.body.office.workspaceNome, "ktn-tech");
 
   // ===== FASE 2: Config, recusa de segredo literal e proteção das raízes =====

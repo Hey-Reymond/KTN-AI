@@ -7,7 +7,7 @@
   "type": "module",
   "main": "app/main.js",
   "ktnDeps": {
-    "officeVersion": "0.6.0",
+    "officeVersion": "0.7.0",
     "bridgeVersion": "0.2.0"
   },
   "scripts": {

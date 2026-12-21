@@ -58,7 +58,8 @@ Só as funções; o visual continua minimalista.
 - [ ] **Operação ao vivo:** feed em tempo real com cada passo de cada IA (agente + ação + comando) e card "Em ação" com o status de cada agente (trabalhando, feito, erro).
 - [ ] **Tokens de hoje** sempre à vista no topo, vindo do Painel de custo.
 - [ ] **Atalhos de missão em 1 clique** (ex.: "Reunião da semana", "Campanha do zero", "Continue o que estava fazendo"), como receitas do Office ligadas ao Modo Autônomo.
-- [ ] **Voz:** botão "Falar com o Jarvis", palavra de ativação ("Ei, Jarvis") e atalho de teclado.
+- [ ] **Voz:** botão "Falar com <nome>", palavra de ativação ("Ei, <nome>") e atalho de teclado.
+- [ ] **Nome da IA configurável** (o atual é provisório): um único ajuste muda botões, palavra de ativação e textos da interface.
 
 ---
 

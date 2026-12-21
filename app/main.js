@@ -10,6 +10,8 @@ let janela = null;
 let bandeja = null;
 let central = null;
 let saindo = false;
+// Aberto pelo Windows no login: sobe direto para a bandeja, sem janela na frente.
+const INICIO_OCULTO = process.argv.includes("--oculto");
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => mostrar());
@@ -30,6 +32,7 @@ function criarJanela(urlCentral, urlOffice) {
     title: "KTN-AI · Central de Comando",
     backgroundColor: "#15171d",
     autoHideMenuBar: true,
+    show: !INICIO_OCULTO,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -89,6 +92,28 @@ function montarBandeja() {
   bandeja.on("click", mostrar);
 }
 
+// ---------- Iniciar com o Windows ----------
+// Em desenvolvimento (npm start) o executável é o electron.exe e precisa receber o caminho do app;
+// empacotado, o próprio .exe basta. Os mesmos path/args são usados para ler e gravar o registro.
+function opcoesLogin() {
+  const args = app.isPackaged ? ["--oculto"] : [path.join(__dirname, "main.js"), "--oculto"];
+  return { path: process.execPath, args };
+}
+
+function estadoAutoIniciar() {
+  const suportado = process.platform === "win32" || process.platform === "darwin";
+  if (!suportado) return { suportado, ligado: false };
+  return { suportado, ligado: !!app.getLoginItemSettings(opcoesLogin()).openAtLogin };
+}
+
+ipcMain.handle("ktn:auto-iniciar:obter", () => estadoAutoIniciar());
+ipcMain.handle("ktn:auto-iniciar:definir", (_ev, ligar) => {
+  if (estadoAutoIniciar().suportado) {
+    app.setLoginItemSettings({ openAtLogin: ligar === true, ...opcoesLogin() });
+  }
+  return estadoAutoIniciar();
+});
+
 ipcMain.handle("ktn:notificar", (_ev, titulo, corpo) => {
   if (Notification.isSupported()) {
     new Notification({ title: String(titulo || "KTN-AI"), body: String(corpo || "") }).show();
@@ -119,6 +144,11 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   criarJanela(central.url, central.office.url);
   montarBandeja();
+  // Sem ícone na bandeja não há como reabrir uma janela oculta: abre minimizada na barra de tarefas.
+  if (INICIO_OCULTO && !bandeja) {
+    janela.showInactive();
+    janela.minimize();
+  }
 });
 
 app.on("before-quit", async (ev) => {

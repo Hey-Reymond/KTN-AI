@@ -330,6 +330,18 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .inline-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .inline-form input { flex: 1; min-width: 140px; width: auto; }
 .inline-form select { width: auto; }
+/* Chave liga/desliga */
+.linha-chave { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.linha-chave h3 { margin: 0; }
+.chave { position: relative; flex: none; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
+.chave input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: inherit; }
+.chave-trilho { position: absolute; inset: 0; border-radius: 999px; background: var(--line-strong); transition: background 0.15s; }
+.chave-trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.chave input:checked + .chave-trilho { background: var(--accent); }
+.chave input:checked + .chave-trilho::after { transform: translateX(18px); }
+.chave input:focus-visible + .chave-trilho { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chave input:disabled { cursor: not-allowed; }
+.chave input:disabled + .chave-trilho { opacity: 0.45; }
 .toggle-hud { flex-direction: row; align-items: center; gap: 10px; color: var(--text); cursor: pointer; }
 
 /* ---------- Modais e toast ---------- */

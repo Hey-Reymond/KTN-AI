@@ -158,6 +158,43 @@
     $("bannerRemoto").hidden = !(modoRemoto && (ehConfig || window.innerWidth > 820));
   }
 
+  // ---------- Iniciar com o Windows (só no app desktop do PC) ----------
+  async function iniciarChaveAutoIniciar() {
+    const chk = $("chkAutoIniciar");
+    const nota = $("autoIniciarNota");
+    const api = window.ktnDesktop?.autoIniciar;
+    if (!chk) return;
+    if (!api) {
+      nota.textContent = "Disponível só no app desktop do PC.";
+      return;
+    }
+    const aplicar = (r) => {
+      chk.checked = !!r.ligado;
+      chk.disabled = !r.suportado;
+      if (!r.suportado) nota.textContent = "Disponível só no Windows.";
+    };
+    try {
+      aplicar(await api.obter());
+    } catch {
+      nota.textContent = "Não foi possível ler essa configuração.";
+      return;
+    }
+    chk.addEventListener("change", async () => {
+      const querido = chk.checked;
+      chk.disabled = true;
+      try {
+        const r = await api.definir(querido);
+        aplicar(r);
+        if (r.ligado === querido) avisar(querido ? "O KTN-AI vai abrir junto com o Windows." : "O KTN-AI não abre mais com o Windows.");
+        else avisar("O Windows não aceitou a mudança.");
+      } catch {
+        chk.checked = !querido;
+        chk.disabled = false;
+        avisar("Não foi possível mudar essa configuração.");
+      }
+    });
+  }
+
   function aplicarModoRemoto() {
     if (!modoRemoto) return;
     $("pillRemoto").hidden = false;
@@ -174,6 +211,7 @@
     atualizarBannersContextuais();
   }
   aplicarModoRemoto();
+  iniciarChaveAutoIniciar();
 
   // Barra lateral: no PC recolhe/expande (lembra a escolha); no celular abre como gaveta.
   const ehCelular = () => window.matchMedia("(max-width: 820px)").matches;

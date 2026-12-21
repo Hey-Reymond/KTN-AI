@@ -23,3 +23,7 @@ npm test          # teste ponta a ponta das Fases 1 a 5 com dados falsos
 npm run central   # sobe o servidor local da Central sem janela Electron
 npm start         # abre o app desktop Electron
 ```
+
+## Próximas etapas
+Veja a lista completa de etapas concluídas e os 8 próximos passos (Super J.A.R.V.I.S.) em [ROADMAP.md](./ROADMAP.md).
+

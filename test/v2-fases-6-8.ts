@@ -140,6 +140,7 @@ const cofre = new CofreMemoriaKtn({
 const central = await iniciarCentral({
   portaCentral: 0,
   cofre,
+  bridge: { desligado: true }, // o navegador real tem teste próprio (test/etapa1-navegador.ts)
   iniciarAgendador: false,
   iniciarVigia: false,
   office: {

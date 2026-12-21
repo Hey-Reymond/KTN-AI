@@ -107,6 +107,8 @@
           <button class="nav-item" data-tab="conectores"><span>🔌 Conectores MCP</span><span id="badgeConectores" class="count">0</span></button>
           <button class="nav-item" data-tab="operacao"><span>📡 Vigia & Custos</span></button>
           <button class="nav-item" data-tab="mcpserver"><span>🔗 Servidor MCP</span></button>
+          <div class="nav-sep">Super J.A.R.V.I.S.</div>
+          <button class="nav-item" data-tab="navegador"><span>🌐 Navegador</span><span id="badgeNavegador" class="count danger" hidden>0</span></button>
           <div class="nav-sep">Configurações</div>
           <button class="nav-item" data-tab="perfil"><span>👤 Perfil</span></button>
           <button class="nav-item" data-tab="pastas"><span>📁 Pastas</span></button>
@@ -287,6 +289,71 @@
             <div class="card hud-brackets">
               <h3>Clientes autorizados</h3>
               <div id="listaMcpClientes" class="stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Super J.A.R.V.I.S. · Etapa 1: Navegador real integrado -->
+        <section id="tab-navegador" class="tab-panel">
+          <div class="panel-header">
+            <div>
+              <span class="hud-kicker">ETAPA 1 // NAVEGADOR REAL</span>
+              <h2>Navegador integrado</h2>
+              <p class="muted">KTN-Bridge (sua sessão real do Firefox/Chromium) sobe junto com a Central. Playwright abre um navegador isolado. As duas opções valem para IAs de CLI e IAs por API.</p>
+            </div>
+            <div class="acoes-header">
+              <button id="btnNavPausa" class="btn danger-outline" type="button">⏸ Pausar navegador</button>
+              <button id="btnNavReligar" class="btn somentepc" type="button">↻ Religar Bridge</button>
+            </div>
+          </div>
+
+          <div id="navKpis" class="kpi-grid"></div>
+          <div id="navAviso" class="card nav-aviso" hidden></div>
+
+          <h3 class="sec-title">Ações aguardando sua confirmação</h3>
+          <div id="navPendentes" class="stack" style="margin-bottom:18px"></div>
+
+          <div class="two-col">
+            <div class="card hud-brackets">
+              <h3>Ferramentas de navegador para as IAs</h3>
+              <p class="muted" style="margin-bottom:10px">Ligar aqui vale para toda a equipe do KTN-Office: CLIs (Claude Code, Codex, Antigravity…) e IAs por API.</p>
+              <div id="navFerramentas" class="stack"></div>
+              <label class="toggle-hud" style="margin-top:12px">
+                <input id="chkNavConfirmar" type="checkbox" class="somentepc">
+                <span>Pedir confirmação antes de clicar, digitar, enviar formulário, rodar JS ou fechar aba</span>
+              </label>
+            </div>
+
+            <div class="card hud-brackets">
+              <div class="card-head">
+                <h3>Abas abertas</h3>
+                <button id="btnNavAbas" class="btn btn-sm" type="button">Atualizar</button>
+              </div>
+              <div id="navAbas" class="stack nav-abas"><div class="muted">Abra esta aba para listar as abas do navegador real.</div></div>
+            </div>
+          </div>
+
+          <div class="two-col" style="margin-top:16px">
+            <div class="card hud-brackets">
+              <h3>Domínios</h3>
+              <label class="toggle-hud" style="margin-bottom:10px">
+                <input id="chkNavLiberarTodos" type="checkbox" class="somentepc">
+                <span>Liberar todos os sites (menos bancos, gov.br, senhas e os bloqueados)</span>
+              </label>
+              <form id="formNavDominio" class="inline-form" style="margin-bottom:12px">
+                <input name="dominio" placeholder="ex.: github.com" required>
+                <select name="acao">
+                  <option value="liberar">Liberar</option>
+                  <option value="bloquear">Bloquear</option>
+                </select>
+                <button class="btn primary somentepc" type="submit">Aplicar</button>
+              </form>
+              <div id="navDominios" class="stack"></div>
+            </div>
+
+            <div class="card hud-brackets">
+              <h3>Atividade recente das IAs no navegador</h3>
+              <div id="navLogs" class="log-list"></div>
             </div>
           </div>
         </section>

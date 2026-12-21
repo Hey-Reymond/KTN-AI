@@ -2,7 +2,7 @@
 
 ## Já concluído em `main`
 - **KTN-Bridge** (`a3d4c17`): correções da ponte universal para Firefox/Chromium (WebSocket + MCP + REST em `127.0.0.1:7788`).
-- **KTN-Office** (`0d6ca42`, v0.7.0): governança, política verde/amarelo/vermelho, auditoria JSONL, agenda, receitas, GitHub, instalador rápido e **Histórico permanente** por conversa (pasta configurável, paginação infinita por cursor, aba de arquivos, busca inter-conversas via REST + MCP e modo remoto).
+- **KTN-Office** (`288658c`, v0.8.0 — Etapa 1: navegador também para IAs por API): governança, política verde/amarelo/vermelho, auditoria JSONL, agenda, receitas, GitHub, instalador rápido e **Histórico permanente** por conversa (pasta configurável, paginação infinita por cursor, aba de arquivos, busca inter-conversas via REST + MCP e modo remoto).
 - **KTN-AI** (`af8457c`):
   - **V1 (Fases 1–5):** Office filho com versão presa, cofre de segredos `secret://`, aprovação 1 clique, **Parar tudo**, boletim da manhã (app + ntfy).
   - **V2 (Fases 6–8):** Conectores MCP + defesa contra *tool poisoning*, Servidor MCP da Central, Vigia, Secretário (rascunhos), Painel de custo.
@@ -14,10 +14,14 @@
 
 Implementar **uma por vez**, sempre rodando `typecheck`, `build`, testes automatizados e verificação visual desktop + mobile antes de enviar para `main`.
 
-### 1. Navegador real integrado (KTN-Bridge + Playwright + auto-start)
-- [ ] Subir o hub do `KTN-Bridge` (`127.0.0.1:7788`) automaticamente com a Central de Comando (com encerramento limpo ao fechar).
-- [ ] Expor ferramentas de navegador (sessão real via KTN-Bridge e navegador isolado via Playwright) tanto para IAs de CLI quanto para IAs por API (`KTN-Office/server/src/equipe/apis.ts`).
-- [ ] Painel no HUD do J.A.R.V.I.S. mostrando status do Bridge, abas abertas e domínios liberados.
+### 1. Navegador real integrado (KTN-Bridge + Playwright + auto-start) ✅
+- [x] Subir o hub do `KTN-Bridge` (`127.0.0.1:7788`) automaticamente com a Central de Comando (com encerramento limpo ao fechar).
+  - `src/bridge-processo.ts`: versão presa (`ktnDeps.bridgeVersion`), adota o hub se uma IA já o ligou (sem desligá-lo ao sair) e nunca derruba a Central se o Bridge faltar.
+  - **Parar tudo** agora também pausa o navegador real antes de cancelar o resto.
+- [x] Expor ferramentas de navegador (sessão real via KTN-Bridge e navegador isolado via Playwright) tanto para IAs de CLI quanto para IAs por API (`KTN-Office/server/src/equipe/apis.ts`).
+  - KTN-Office **v0.8.0**: IAs por API conectam direto nas ferramentas ligadas (HTTP ou stdio, herdando proxy/ambiente), com nomes sem colisão e aviso quando uma falha. Playwright MCP com versão presa (`@playwright/mcp@0.0.88`).
+- [x] Painel no HUD do J.A.R.V.I.S. mostrando status do Bridge, abas abertas e domínios liberados.
+  - Aba **🌐 Navegador**: status/versão, extensão conectada, confirmações pendentes (Permitir/Negar), ligar KTN Bridge/Playwright para toda a equipe, abas (sites protegidos mascarados), domínios, confirmação de escrita, atividade recente e pausar/religar. Testado em desktop e celular (modo remoto só leitura nas configurações).
 
 ### 2. Pesquisa na web e leitura profunda (páginas, artigos, PDFs e docs)
 - [ ] Ferramentas MCP nativas no `KTN-Office/server/src/tools.ts`: busca na web, fetch limpo de páginas (HTML → Markdown) e leitura de PDFs/documentos locais ou baixados.

@@ -50,9 +50,9 @@ export function localizarPastaOfficeServer(custom?: string): string {
 export function versaoOfficePresa(): string {
   try {
     const pkg = JSON.parse(readFileSync(path.join(RAIZ_KTN_AI, "package.json"), "utf8"));
-    return String(pkg?.ktnDeps?.officeVersion || "0.7.0");
+    return String(pkg?.ktnDeps?.officeVersion || "0.8.0");
   } catch {
-    return "0.7.0";
+    return "0.8.0";
   }
 }
 
@@ -138,6 +138,8 @@ export class GerenciadorProcessoOffice {
 
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      // Dentro do Electron, process.execPath é o próprio Electron: roda como Node puro.
+      ELECTRON_RUN_AS_NODE: "1",
       KTN_PORT: String(this.porta),
       KTN_WORKSPACE_DIR: workspaceDir,
       KTN_EXIGIR_TOKEN_AGENTE: this.opcoes.exigirTokenAgente === false ? "0" : "1",

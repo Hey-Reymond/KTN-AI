@@ -7,6 +7,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { AgendadorBoletim } from "./boletim/agendador.js";
 import type { ConfigLeitoresBoletim } from "./boletim/leitores.js";
 import type { OpcoesSinteseBoletim } from "./boletim/sintetizar.js";
+import { GerenciadorProcessoBridge, type OpcoesProcessoBridge } from "./bridge-processo.js";
 import { CofreSistemaKtn, type CofreKtn } from "./cofre.js";
 import { GerenciadorConectoresMcp } from "./conectores/gerenciador.js";
 import {
@@ -36,6 +37,8 @@ function resolverPastaLocal(caminho: string | undefined, subpasta: string): stri
 export interface OpcoesCentral {
   portaCentral?: number;
   office?: OpcoesProcessoOffice;
+  /** Etapa 1: hub do KTN-Bridge (navegador real). `desligado: true` não sobe o hub. */
+  bridge?: OpcoesProcessoBridge & { desligado?: boolean };
   cofre?: CofreKtn;
   /** Sobrescritas opcionais de URLs dos leitores/Claude/ntfy (usadas em testes com dados falsos). */
   leitoresOverride?: Partial<ConfigLeitoresBoletim>;
@@ -51,6 +54,7 @@ export interface ServidorCentral {
   porta: number;
   url: string;
   office: GerenciadorProcessoOffice;
+  bridge: GerenciadorProcessoBridge;
   boletim: AgendadorBoletim;
   conectores: GerenciadorConectoresMcp;
   mcpServidor: GerenciadorServidorMcpCentral;
@@ -85,6 +89,46 @@ async function proxyOffice(officeUrl: string, rota: string, corpo?: unknown) {
   return { status: r.status, body: json };
 }
 
+/** Ferramentas de navegador que a Central deixa ligar/desligar pelo HUD. */
+const FERRAMENTAS_NAVEGADOR = ["ktn-bridge", "playwright"] as const;
+
+/** Resumo do navegador real (Bridge) + ferramentas de navegador ligadas no Office, para o HUD. */
+async function resumoNavegador(bridge: GerenciadorProcessoBridge, officeUrl: string, officeNoAr: boolean) {
+  const status = await bridge.verificarSaude();
+  let painel: any = null;
+  if (status.noAr) {
+    const r = await bridge.painel("/estado").catch(() => null);
+    if (r?.status === 200) painel = r.body;
+  }
+  let ferramentas: any = null;
+  if (officeNoAr) {
+    const r = await proxyOffice(officeUrl, "/api/v1/ferramentas").catch(() => null);
+    if (r?.status === 200) ferramentas = r.body;
+  }
+  return {
+    bridge: status,
+    // Código de pareamento e snippets de conexão ficam só no painel do próprio Bridge.
+    liberarTodos: painel?.liberarTodos ?? true,
+    dominiosLiberados: painel?.dominiosLiberados ?? [],
+    dominiosBloqueados: painel?.dominiosBloqueados ?? [],
+    dominiosProtegidosQtd: painel?.dominiosProtegidosQtd ?? 0,
+    pendentes: painel?.pendentes ?? [],
+    logs: ((painel?.logs ?? []) as any[])
+      .filter((l) => !(l.agente === "ktn-ai-hud" && l.acao === "listar_abas"))
+      .slice(0, 25),
+    ferramentas: FERRAMENTAS_NAVEGADOR.map((id) => ({
+      id,
+      nome: ferramentas?.catalogo?.[id]?.nome ?? id,
+      descricao: ferramentas?.catalogo?.[id]?.descricao ?? "",
+      ligada: !!ferramentas?.estado?.[id]?.ligada,
+      navegador: ferramentas?.estado?.[id]?.navegador ?? ferramentas?.catalogo?.[id]?.padrao ?? "",
+      opcoes: Object.keys(ferramentas?.catalogo?.[id]?.navegadores ?? {}),
+      paraApi: (ferramentas?.paraApi ?? []).includes(id),
+    })),
+    navegadoresInstalados: Object.keys(ferramentas?.navegadores ?? {}),
+  };
+}
+
 /**
  * Sobe a Central de Comando do KTN-AI (Versões 1 e 2 · Fases 1 a 8):
  * - Fase 1: KTN-Office como processo filho (versão presa + workspace config)
@@ -92,6 +136,7 @@ async function proxyOffice(officeUrl: string, rota: string, corpo?: unknown) {
  * - Fase 6: Conectores MCP padrão (stdio + HTTP + catálogo + guarda contra tool poisoning)
  * - Fase 7: KTN-AI como servidor MCP em 127.0.0.1 com token por programa
  * - Fase 8: Vigia dos sites, Secretário de e-mail (rascunhos amarelos) e Painel de custo
+ * - Super J.A.R.V.I.S. Etapa 1: navegador real (KTN-Bridge auto-start + Playwright + painel no HUD)
  */
 export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<ServidorCentral> {
   const portaCentral = opcoes.portaCentral ?? Number(process.env.KTN_AI_PORT ?? 7790);
@@ -103,6 +148,10 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     workspaceDir,
   });
   await office.iniciar();
+
+  // Etapa 1: navegador real. O hub do KTN-Bridge sobe junto (ou é adotado se já estiver no ar).
+  const bridge = new GerenciadorProcessoBridge(opcoes.bridge);
+  if (!opcoes.bridge?.desligado) await bridge.iniciar();
 
   const wsJson = JSON.parse(readFileSync(path.join(workspaceDir, "workspace.json"), "utf8")) as {
     pastas?: { dados?: string };
@@ -290,6 +339,8 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
         rascunhos: secretario.listar(20),
       },
       custos: custos.resumoMes(),
+      // Super J.A.R.V.I.S. · Etapa 1
+      navegador: await resumoNavegador(bridge, office.url, saudeOffice.noAr),
     });
   });
 
@@ -311,11 +362,68 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
   });
 
   central.post("/parar-tudo", protegido, async (req, res) => {
+    // O navegador real é travado primeiro: nenhuma IA clica/digita enquanto o resto é cancelado.
+    let navegadorPausado = false;
+    if ((await bridge.verificarSaude()).noAr) {
+      const p = await bridge.painel("/pausa", { pausado: true }).catch(() => null);
+      navegadorPausado = p?.status === 200;
+    }
     const r = await proxyOffice(office.url, "/api/v1/parar-tudo", {
       motivo: req.body?.motivo || "Botão Parar tudo clicado no KTN-AI.",
     });
+    res.status(r.status).json({ ...r.body, navegadorPausado });
+  });
+
+  // ---------- Super J.A.R.V.I.S. · Etapa 1: Navegador real ----------
+  const exigirBridge = async () => {
+    const st = await bridge.verificarSaude();
+    if (!st.noAr) throw new Error(st.ultimoErro || "KTN-Bridge fora do ar.");
+  };
+  const painelBridge = async (rota: string, corpo: unknown) => {
+    await exigirBridge();
+    const r = await bridge.painel(rota, corpo);
+    if (r.status !== 200) throw new Error(r.body?.erro || `HTTP ${r.status}`);
+    return r.body;
+  };
+
+  central.get("/navegador/abas", tentar(async () => {
+    await exigirBridge();
+    const r = await bridge.abas();
+    if (r.status !== 200) return { navegador: null, abas: [], aviso: r.body?.erro || `HTTP ${r.status}` };
+    return r.body;
+  }));
+  central.post("/navegador/pausa", protegido, tentar((req) => painelBridge("/pausa", { pausado: !!req.body?.pausado })));
+  central.post("/navegador/confirmar-escrita", protegido, tentar((req) =>
+    painelBridge("/confirmar-escrita", { confirmar: !!req.body?.confirmar }),
+  ));
+  central.post("/navegador/liberar-todos", protegido, tentar((req) =>
+    painelBridge("/liberar-todos", { ligado: !!req.body?.ligado }),
+  ));
+  central.post("/navegador/confirmacao", protegido, tentar((req) =>
+    painelBridge("/confirmacao/responder", { id: String(req.body?.id ?? ""), permitir: !!req.body?.permitir }),
+  ));
+  central.post("/navegador/dominio", protegido, tentar((req) => {
+    const acao = String(req.body?.acao ?? "");
+    if (!["liberar", "remover", "bloquear"].includes(acao)) throw new Error("Ação de domínio inválida.");
+    return painelBridge(`/dominio/${acao}`, { dominio: String(req.body?.dominio ?? "") });
+  }));
+  central.post("/navegador/ferramenta", protegido, async (req, res) => {
+    const id = String(req.body?.id ?? "");
+    if (!(FERRAMENTAS_NAVEGADOR as readonly string[]).includes(id)) {
+      res.status(400).json({ erro: "Ferramenta de navegador inválida." });
+      return;
+    }
+    const r = await proxyOffice(office.url, "/api/ferramenta", {
+      id,
+      ...(typeof req.body?.ligada === "boolean" ? { ligada: req.body.ligada } : {}),
+      ...(typeof req.body?.navegador === "string" ? { navegador: req.body.navegador } : {}),
+    });
     res.status(r.status).json(r.body);
   });
+  central.post("/navegador/religar", protegido, tentar(async () => {
+    if (bridge.ehExterno) throw new Error("O KTN-Bridge foi ligado fora da Central; feche-o por lá para religar.");
+    return bridge.religar();
+  }));
 
   central.post("/boletim/agora", protegido, async (_req, res) => {
     const resultado = await boletim.executarAgora();
@@ -439,6 +547,7 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
     porta: portaReal,
     url: `http://127.0.0.1:${portaReal}`,
     office,
+    bridge,
     boletim,
     conectores,
     mcpServidor,
@@ -450,6 +559,7 @@ export async function iniciarCentral(opcoes: OpcoesCentral = {}): Promise<Servid
       boletim.parar();
       vigia.parar();
       await new Promise<void>((resolve) => servidor.close(() => resolve()));
+      await bridge.parar();
       await office.parar();
     },
   };

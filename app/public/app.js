@@ -201,6 +201,7 @@
       <div><span class="pill ${esc(info.classe || "info")}">${esc(info.rotulo)}</span> <span class="pill ${estado?.office?.noAr ? "ok" : "erro"}">Office: ${esc(officeTxt)}</span></div>
       <div>${esc(info.frase)}</div>
       <div class="muted"><strong>Frentes ativas:</strong> ${frentes} · <strong>Aprovações pendentes:</strong> ${pendentes}</div>
+      <div class="muted"><strong>Navegador real:</strong> ${estado?.navegador?.bridge?.noAr ? (estado.navegador.bridge.pausado ? "Pausado" : `No ar · ${(estado.navegador.bridge.navegadores || []).length} extensão(ões)`) : "Fora do ar"}</div>
       <div class="muted"><strong>Conectores MCP:</strong> ${(estado?.conectores || []).length} · <strong>Servidor MCP:</strong> ${estado?.mcpServidor?.ligado ? "Ativo" : "Desligado"}</div>
       <div class="muted"><strong>Animações HUD:</strong> ${document.body.classList.contains("sem-animacoes") ? "Reduzidas" : "Ativas"}</div>
     `;
@@ -229,7 +230,7 @@
       aprBanner.hidden = true;
     }
 
-    const ehConfig = ["perfil", "pastas", "contas", "sistema", "conectores", "mcpserver"].includes(abaAtual);
+    const ehConfig = ["perfil", "pastas", "contas", "sistema", "conectores", "mcpserver", "navegador"].includes(abaAtual);
     $("bannerRemoto").hidden = !(modoRemoto && (ehConfig || window.innerWidth > 820));
   }
 
@@ -272,6 +273,7 @@
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
     abrirDrawer(false);
     atualizarBannersContextuais();
+    if (tab === "navegador") carregarAbasNavegador(true);
   }
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => ativarAba(btn.dataset.tab));
@@ -711,6 +713,176 @@
     });
   }
 
+  // ---------- Super J.A.R.V.I.S. · Etapa 1: Navegador real ----------
+  const NOMES_ACAO_NAV = {
+    clicar: "clicar", digitar: "digitar", enviar_formulario: "enviar formulário",
+    executar_js: "rodar JavaScript", fechar_aba: "fechar aba",
+  };
+
+  function renderNavegador(d) {
+    const nav = d.navegador;
+    const badge = $("badgeNavegador");
+    if (!nav) { if (badge) badge.hidden = true; return; }
+    const b = nav.bridge || {};
+    const navs = b.navegadores || [];
+    const pend = nav.pendentes || [];
+    if (badge) { badge.textContent = String(pend.length); badge.hidden = pend.length === 0; }
+
+    const statusTxt = !b.noAr ? "FORA DO AR" : b.pausado ? "PAUSADO" : "NO AR";
+    const statusCls = !b.noAr ? "erro" : b.pausado ? "warn" : "ok";
+    const ligadas = (nav.ferramentas || []).filter((f) => f.ligada).length;
+    $("navKpis").innerHTML = `
+      <div class="kpi"><small>KTN-Bridge ${esc(b.versaoDetectada || b.versaoPresa || "")}</small><strong><span class="pill ${statusCls}">${statusTxt}</span></strong></div>
+      <div class="kpi"><small>Extensão conectada</small><strong>${navs.length ? esc(navs.map((n) => n.navegador || "navegador").join(", ")) : "Nenhuma"}</strong></div>
+      <div class="kpi"><small>Sites liberados</small><strong>${nav.liberarTodos ? "Todos" : `${(nav.dominiosLiberados || []).length} liberado(s)`}</strong></div>
+      <div class="kpi"><small>Ferramentas ligadas</small><strong>${ligadas}/${(nav.ferramentas || []).length}</strong></div>
+    `;
+
+    const aviso = $("navAviso");
+    let txtAviso = "";
+    if (!b.noAr) txtAviso = `KTN-Bridge fora do ar: ${b.ultimoErro || "motivo desconhecido"}.`;
+    else if (!navs.length) txtAviso = "Hub no ar, mas nenhuma extensão conectou ainda. Instale a extensão KTN Bridge no Firefox/Brave e ela conecta sozinha.";
+    aviso.textContent = txtAviso;
+    aviso.hidden = !txtAviso;
+
+    const btnPausa = $("btnNavPausa");
+    btnPausa.textContent = b.pausado ? "▶ Retomar navegador" : "⏸ Pausar navegador";
+    btnPausa.className = b.pausado ? "btn ok" : "btn danger-outline";
+    btnPausa.disabled = !b.noAr;
+    btnPausa.dataset.pausado = b.pausado ? "1" : "0";
+    $("btnNavReligar").disabled = modoRemoto || !!b.externo;
+    $("btnNavReligar").title = b.externo ? "Hub ligado fora da Central (por uma IA ou manualmente)." : "";
+
+    $("navPendentes").innerHTML = pend.length
+      ? pend.map((p) => `
+        <div class="card nav-pendente">
+          <div><span class="pill erro">CONFIRMAR</span> <strong>${esc(p.agente)}</strong> quer <strong>${esc(NOMES_ACAO_NAV[p.acao] || p.acao)}</strong> em <code>${esc(p.dominio)}</code></div>
+          <p class="muted" style="margin-top:6px">${esc(p.detalhe)}</p>
+          <div class="acoes-card">
+            <button class="btn ok" data-nav-conf="${esc(p.id)}" data-permitir="1">Permitir</button>
+            <button class="btn danger-outline" data-nav-conf="${esc(p.id)}" data-permitir="0">Negar</button>
+          </div>
+        </div>`).join("")
+      : `<div class="muted">Nada aguardando. Ações de escrita no navegador real aparecem aqui antes de acontecer.</div>`;
+
+    $("navFerramentas").innerHTML = (nav.ferramentas || []).map((f) => {
+      const opcoes = (f.opcoes || []).map((o) => `<option value="${esc(o)}" ${o === f.navegador ? "selected" : ""}>${esc(o)}</option>`).join("");
+      const tipo = f.id === "ktn-bridge" ? "Sessão real (seus logins)" : "Navegador isolado (perfil separado)";
+      return `
+        <div class="tool-row nav-ferramenta">
+          <div>
+            <strong>${esc(f.nome)}</strong> <span class="pill ${f.ligada ? "ok" : ""}">${f.ligada ? "LIGADO" : "DESLIGADO"}</span>
+            ${f.paraApi ? `<span class="pill info">IAs por API</span>` : ""}
+            <div class="muted">${esc(tipo)} · ${esc(f.descricao)}</div>
+          </div>
+          <div class="controles">
+            ${f.id === "playwright" && opcoes ? `<select class="somentepc" data-nav-browser="${esc(f.id)}" ${modoRemoto ? "disabled" : ""}>${opcoes}</select>` : ""}
+            <button class="btn ${f.ligada ? "danger-outline" : "primary"} somentepc" data-nav-ferr="${esc(f.id)}" data-ligar="${f.ligada ? "0" : "1"}" ${modoRemoto ? "disabled" : ""}>${f.ligada ? "Desligar" : "Ligar para todas"}</button>
+          </div>
+        </div>`;
+    }).join("") || `<div class="muted">KTN-Office fora do ar.</div>`;
+
+    const chkConf = $("chkNavConfirmar");
+    chkConf.checked = b.confirmarEscrita !== false;
+    chkConf.disabled = modoRemoto || !b.noAr;
+    const chkTodos = $("chkNavLiberarTodos");
+    chkTodos.checked = !!nav.liberarTodos;
+    chkTodos.disabled = modoRemoto || !b.noAr;
+
+    const lib = nav.dominiosLiberados || [];
+    const blq = nav.dominiosBloqueados || [];
+    const chip = (dom, cls) => `<span class="pill ${cls}">${esc(dom)}${modoRemoto ? "" : `<button type="button" data-nav-rm="${esc(dom)}" aria-label="Remover ${esc(dom)}">✕</button>`}</span>`;
+    $("navDominios").innerHTML = `
+      <div class="muted">Liberados</div>
+      <div class="nav-dominio-lista">${lib.length ? lib.map((x) => chip(x, "ok")).join("") : `<span class="muted">${nav.liberarTodos ? "Todos liberados (modo aberto)." : "Nenhum."}</span>`}</div>
+      <div class="muted" style="margin-top:8px">Bloqueados por você</div>
+      <div class="nav-dominio-lista">${blq.length ? blq.map((x) => chip(x, "erro")).join("") : `<span class="muted">Nenhum.</span>`}</div>
+      <div class="muted" style="margin-top:8px">🛡️ ${nav.dominiosProtegidosQtd || 0} domínios sempre protegidos (bancos, pagamentos, gov.br, senhas, contas Google/Microsoft).</div>
+    `;
+
+    const logs = nav.logs || [];
+    const clsLog = { ok: "ok", negado: "warn", bloqueado: "erro", erro: "erro" };
+    $("navLogs").innerHTML = logs.length
+      ? logs.map((l) => `<div class="log-row"><span class="ts">${esc(fmtDataHora(l.quando))}</span><span class="pill ${clsLog[l.status] || ""}">${esc(l.status)}</span><span><strong>${esc(l.agente)}</strong> · ${esc(l.acao)} · ${esc(l.dominio)} — ${esc(l.resumo)}</span></div>`).join("")
+      : `<div class="muted">Nenhuma ação registrada ainda.</div>`;
+
+    bindNavegador();
+  }
+
+  function bindNavegador() {
+    document.querySelectorAll("[data-nav-conf]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/navegador/confirmacao", { id: btn.dataset.navConf, permitir: btn.dataset.permitir === "1" });
+          avisar(btn.dataset.permitir === "1" ? "Ação permitida no navegador." : "Ação negada.");
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) { avisar(`Erro: ${e.message}`); }
+      });
+    });
+    document.querySelectorAll("[data-nav-ferr]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (modoRemoto) return avisar("Ferramentas de navegador só podem ser ligadas no PC.");
+        const id = btn.dataset.navFerr;
+        const sel = document.querySelector(`[data-nav-browser="${id}"]`);
+        btn.disabled = true;
+        try {
+          const r = await api("/navegador/ferramenta", { id, ligada: btn.dataset.ligar === "1", ...(sel ? { navegador: sel.value } : {}) });
+          const msgs = (r.mensagens || []).filter(Boolean);
+          avisar(msgs.length ? msgs.slice(0, 3).join(" · ") : "Ferramenta atualizada para toda a equipe.");
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) { avisar(`Erro: ${e.message}`); btn.disabled = false; }
+      });
+    });
+    document.querySelectorAll("[data-nav-browser]").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const f = (estado?.navegador?.ferramentas || []).find((x) => x.id === sel.dataset.navBrowser);
+        if (!f?.ligada || modoRemoto) return; // desligada: o navegador escolhido vale quando ligar
+        try {
+          await api("/navegador/ferramenta", { id: f.id, navegador: sel.value });
+          avisar(`${f.nome}: agora com ${sel.value}.`);
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) { avisar(`Erro: ${e.message}`); }
+      });
+    });
+    document.querySelectorAll("[data-nav-rm]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/navegador/dominio", { acao: "remover", dominio: btn.dataset.navRm });
+          avisar(`${btn.dataset.navRm} removido da lista.`);
+          ultimoHashRender = "";
+          await atualizar();
+        } catch (e) { avisar(`Erro: ${e.message}`); }
+      });
+    });
+  }
+
+  let ultimaCargaAbas = 0;
+  async function carregarAbasNavegador(forcar = false) {
+    if (abaAtual !== "navegador" && !forcar) return;
+    if (!forcar && Date.now() - ultimaCargaAbas < 12_000) return;
+    ultimaCargaAbas = Date.now();
+    const alvo = $("navAbas");
+    try {
+      const r = await api("/navegador/abas");
+      const abas = r.abas || [];
+      alvo.innerHTML = abas.length
+        ? abas.map((a) => `
+          <div class="tool-row nav-aba">
+            <div>
+              <strong>${a.ativa ? "● " : ""}${esc(a.titulo || "(sem título)")}</strong>
+              <span class="muted">${esc(a.url)}</span>
+            </div>
+            <span class="pill ${a.bloqueadoPadrao ? "erro" : a.liberado ? "ok" : "warn"}">${a.bloqueadoPadrao ? "PROTEGIDO" : a.liberado ? "LIBERADO" : "NÃO LIBERADO"}</span>
+          </div>`).join("")
+        : `<div class="muted">${esc(r.aviso || "Nenhuma aba aberta.")}</div>`;
+    } catch (e) {
+      alvo.innerHTML = `<div class="muted">${esc(e.message)}</div>`;
+    }
+  }
+
   function renderConfigs(d) {
     const ws = d.workspace?.workspace;
     if (ws?.usuario) {
@@ -788,6 +960,7 @@
       renderConectores(estado);
       renderOperacao(estado);
       renderMcpServidor(estado);
+      renderNavegador(estado);
       renderConfigs(estado);
     } catch {
       $("statusOffice").className = "pill erro";
@@ -820,7 +993,7 @@
       const r = await api("/parar-tudo", { motivo: "Protocolo Parar tudo acionado na Central J.A.R.V.I.S." });
       paradoAgora = true;
       renderJarvisCore(estado);
-      avisar(`Protocolo parado: ${r.frentesCanceladas} frente(s), ${r.aprovacoesCanceladas} aprovação(ões), ${r.tokensRevogados} token(s).`);
+      avisar(`Protocolo parado: ${r.frentesCanceladas} frente(s), ${r.aprovacoesCanceladas} aprovação(ões), ${r.tokensRevogados} token(s)${r.navegadorPausado ? ", navegador real pausado" : ""}.`);
       ultimoHashRender = "";
       await atualizar();
     } catch (e) {
@@ -1013,6 +1186,57 @@
     }
   });
 
+  $("btnNavPausa").addEventListener("click", async () => {
+    const pausar = $("btnNavPausa").dataset.pausado !== "1";
+    try {
+      await api("/navegador/pausa", { pausado: pausar });
+      avisar(pausar ? "Navegador real pausado: nenhuma IA age nele." : "Navegador real liberado para as IAs.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) { avisar(`Erro: ${e.message}`); }
+  });
+  $("btnNavReligar").addEventListener("click", async () => {
+    if (modoRemoto) return;
+    try {
+      const r = await api("/navegador/religar", {});
+      avisar(r.noAr ? "KTN-Bridge religado." : `KTN-Bridge não subiu: ${r.ultimoErro || "erro"}`);
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) { avisar(`Erro: ${e.message}`); }
+  });
+  $("btnNavAbas").addEventListener("click", () => carregarAbasNavegador(true));
+  $("chkNavConfirmar").addEventListener("change", async (ev) => {
+    if (modoRemoto) return;
+    try {
+      await api("/navegador/confirmar-escrita", { confirmar: ev.target.checked });
+      avisar(ev.target.checked ? "Confirmação antes de escrever: ligada." : "Atenção: IAs vão clicar/digitar sem pedir confirmação.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) { avisar(`Erro: ${e.message}`); }
+  });
+  $("chkNavLiberarTodos").addEventListener("change", async (ev) => {
+    if (modoRemoto) return;
+    try {
+      await api("/navegador/liberar-todos", { ligado: ev.target.checked });
+      avisar(ev.target.checked ? "Todos os sites liberados (menos os protegidos)." : "Modo restrito: só domínios liberados.");
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) { avisar(`Erro: ${e.message}`); }
+  });
+  $("formNavDominio").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (modoRemoto) return avisar("Domínios só podem ser alterados no PC.");
+    const f = ev.target;
+    try {
+      const r = await api("/navegador/dominio", { acao: f.acao.value, dominio: f.dominio.value.trim() });
+      avisar(`${r.dominio || f.dominio.value} ${f.acao.value === "liberar" ? "liberado" : "bloqueado"}.`);
+      f.dominio.value = "";
+      ultimoHashRender = "";
+      await atualizar();
+    } catch (e) { avisar(`Erro: ${e.message}`); }
+  });
+
   atualizar();
   setInterval(atualizar, 4000);
+  setInterval(() => carregarAbasNavegador(false), 4000);
 })();

@@ -7,7 +7,7 @@
   "type": "module",
   "main": "app/main.js",
   "ktnDeps": {
-    "officeVersion": "0.7.0",
+    "officeVersion": "0.8.0",
     "bridgeVersion": "0.2.0"
   },
   "scripts": {
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "start": "npm run build && electron app/main.js",
     "central": "tsx src/cli-central.ts",
-    "test": "tsx test/v1-e2e.ts && tsx test/v2-fases-6-8.ts"
+    "test": "tsx test/v1-e2e.ts && tsx test/v2-fases-6-8.ts && tsx test/etapa1-navegador.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

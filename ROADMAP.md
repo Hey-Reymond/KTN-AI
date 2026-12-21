@@ -50,10 +50,10 @@ Implementar **uma por vez**, sempre rodando `typecheck`, `build`, testes automat
 - [ ] Roteador automático por tipo de tarefa (triagem rápida/econômica, código/arquitetura, multimodal/tela) com fallback automático em caso de cota esgotada ou erro, refletido no Painel de Custo.
 
 ### 8. Canais externos: KTN Central (CRM) + WhatsApp + Acesso Remoto Seguro via Cloudflare (Fase 10)
-- [ ] **WhatsApp:** canal bidirecional (texto, áudio e arquivos), envio do boletim matinal e aprovação de ações em 1 resposta.
-- [ ] **KTN Central → app (o app controla o site):** o CRM (`central.ktntech.com.br`) expõe ferramentas MCP (leads, clientes, funil, tarefas); o conector `ktn-central` do KTN-AI usa essas ferramentas — leitura em verde, escrita com aprovação de 1 clique. Validar a leitura de leads do boletim contra o CRM real.
-- [ ] **App → KTN Central (o site usa a IA do usuário):** opção "KTN-AI" como provedor de IA dentro do CRM, chamando a Central pelo acesso remoto seguro abaixo (com autenticação), com a mesma memória, ferramentas e política.
-- [ ] **WhatsApp + CRM:** conversas do WhatsApp ligadas ao cliente/lead no CRM (provedor a definir; avaliar o KTN-Atende).
+- [ ] **KTN-AI como "app conectado" do KTN Central:** o CRM (repo `KTN-SaaS-CRM`, `central.ktntech.com.br`) já tem API pública `/api/v1` (contatos, negócios, funis, catálogo, empresa, entrada de leads) com chaves `ktn_...` de leitura/escrita e "apps conectados" com limite de gasto (`/api/v1/app/status`, `uso`, `eventos`). Cadastrar o KTN-AI como app conectado, chave em `secret://central-leitura` / `secret://central-escrita`.
+- [ ] **App controla o CRM:** criar no CRM um endpoint MCP (`/mcp`) que reaproveita as ferramentas do assistente interno (`src/lib/ia-cliente.ts`: resumo, negócios, contatos, conversas, criar/editar…), para o conector `ktn-central` do KTN-AI. Leitura em verde; escrita com aprovação de 1 clique. Corrigir o boletim: hoje ele chama `GET /api/v1/leads?periodo=24h`, que não existe (a rota só aceita `POST`).
+- [ ] **CRM usa a IA do usuário:** opção de provedor "KTN-AI" no assistente do CRM (hoje fixo em Claude com a chave da plataforma), chamando a Central pelo acesso remoto seguro abaixo; se o PC estiver desligado, volta para o Claude.
+- [ ] **WhatsApp pelo CRM:** reaproveitar o Inbox multicanal do CRM (Evolution API e WhatsApp Oficial já existem, com transcrição de áudio) em vez de ligar outro WhatsApp no KTN-AI; o KTN-AI recebe e responde por ele, com boletim e aprovações em 1 resposta.
 - [ ] **Acesso Remoto (Cloudflare Tunnel + autenticação):** expor o HUD completo do J.A.R.V.I.S. (chats, histórico, arquivos, aprovações e Parar tudo) para o celular fora da rede local sem abrir portas no roteador.
 
 ---

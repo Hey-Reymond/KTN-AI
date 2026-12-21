@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="KTN-AI · Central de Comando futurista inspirada no J.A.R.V.I.S. para orquestração de IAs, conectores MCP, aprovações e telemetria.">
-  <title>KTN-AI · Central de Comando · J.A.R.V.I.S.</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%232dd4ff' stroke-width='2.5' stroke-dasharray='18 6' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%238ef0ff' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%232dd4ff'/%3E%3C/svg%3E">
+  <meta name="description" content="KTN-AI · Central de Comando para orquestração de IAs, conectores MCP e aprovações.">
+  <title>KTN-AI · Central de Comando</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171d'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%238fa0ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -14,106 +14,71 @@
       <div class="brand">
         <button id="btnMenuMobile" class="btn-icon mobile-only" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
 
-        <button id="jarvisMiniOrb" class="mini-orb-btn" type="button" data-estado="ocioso" aria-label="Status do núcleo J.A.R.V.I.S." title="Abrir diagnóstico J.A.R.V.I.S.">
-          <svg class="orb-svg mini" viewBox="0 0 64 64" aria-hidden="true">
-            <circle class="ring-outer" cx="32" cy="32" r="27" />
-            <circle class="ring-mid" cx="32" cy="32" r="19" />
-            <circle class="ring-core-glow" cx="32" cy="32" r="10" />
-            <circle class="ring-core" cx="32" cy="32" r="5.5" />
-          </svg>
-        </button>
+        <button id="jarvisMiniOrb" class="status-dot" type="button" data-estado="ocioso" aria-label="Status do sistema" title="Diagnóstico"></button>
 
         <div class="brand-text">
-          <h1>KTN-AI <span class="brand-tag">J.A.R.V.I.S.</span></h1>
+          <h1>KTN-AI</h1>
           <small id="subtituloWorkspace">Inicializando telemetria…</small>
         </div>
       </div>
 
       <div class="topbar-center desktop-only">
-        <span id="statusOffice" class="pill warn">OFFICE · VERIFICANDO</span>
-        <span id="pillRemoto" class="pill info" hidden>📱 MODO REMOTO</span>
+        <span id="statusOffice" class="pill warn">Office…</span>
+        <span id="pillRemoto" class="pill info" hidden>Modo remoto</span>
         <div id="selosContainer" class="selos-row" aria-label="Selos das IAs conectadas"></div>
       </div>
 
       <div class="topbar-right">
-        <span id="hudClock" class="hud-clock desktop-only" aria-label="Relógio do sistema">--:--:--</span>
         <button id="btnChecarSelos" class="btn ghost desktop-only" type="button" title="Checar IAs e modelos">Testar IAs</button>
         <button id="btnPararTudo" class="btn danger-solid" type="button" title="Interrompe todas as frentes, aprovações e tokens agora">
-          <span class="desktop-inline">⏹ PARAR TUDO</span>
-          <span class="mobile-inline">⏹ PARAR</span>
+          <span class="desktop-inline">Parar tudo</span>
+          <span class="mobile-inline">Parar</span>
         </button>
       </div>
     </header>
 
     <div class="mobile-strip mobile-only">
       <span id="statusOfficeMobile" class="pill warn">Office…</span>
-      <span id="pillRemotoMobile" class="pill info" hidden>📱 Remoto</span>
+      <span id="pillRemotoMobile" class="pill info" hidden>Remoto</span>
       <div id="selosContainerMobile" class="selos-row"></div>
     </div>
 
     <div id="alertaSupervisor" class="banner erro" hidden></div>
     <div id="bannerAprovacoes" class="banner alerta" hidden></div>
     <div id="bannerRemoto" class="banner info-banner" hidden>
-      📱 Modo remoto: configurações, conectores e cofre ficam somente no PC.
+      Modo remoto: configurações, conectores e cofre ficam somente no PC.
     </div>
 
     <div class="workspace">
       <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
       <aside id="sidebar" class="sidebar" aria-label="Menu lateral">
         <div class="sidebar-mobile-head mobile-only">
-          <span class="hud-kicker">KTN-AI // J.A.R.V.I.S.</span>
+          <strong>Menu</strong>
           <button id="btnFecharMenu" class="btn-icon" type="button" aria-label="Fechar menu">✕</button>
         </div>
 
-        <!-- Núcleo Holográfico 7 Camadas + Osciloscópio ao Vivo -->
-        <section class="jarvis-core-card hud-brackets hud-chamfer" aria-label="Presença J.A.R.V.I.S.">
-          <button id="jarvisCore" class="jarvis-orb-wrap" type="button" data-estado="ocioso" title="Clique para diagnóstico do sistema e controle de animações">
-            <svg class="orb-svg" viewBox="0 0 180 180" aria-hidden="true">
-              <defs>
-                <radialGradient id="jarvisGlowGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="var(--orb-color)" stop-opacity="0.78" />
-                  <stop offset="52%" stop-color="var(--orb-color)" stop-opacity="0.18" />
-                  <stop offset="100%" stop-color="var(--orb-color)" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <circle cx="90" cy="90" r="84" fill="url(#jarvisGlowGrad)" class="orb-aura" />
-              <circle class="ring-compass" cx="90" cy="90" r="78" />
-              <circle class="ring-outer" cx="90" cy="90" r="66" />
-              <circle class="ring-arc-accent" cx="90" cy="90" r="57" />
-              <circle class="ring-mid" cx="90" cy="90" r="45" />
-              <polygon class="ring-hex" points="90,56 119,73 119,107 90,124 61,107 61,73" />
-              <g class="ring-orbit-group">
-                <circle class="orbit-node" cx="90" cy="24" r="3" />
-                <circle class="orbit-node" cx="147" cy="123" r="2.6" />
-                <circle class="orbit-node" cx="33" cy="123" r="2.6" />
-              </g>
-              <circle class="ring-core-glow" cx="90" cy="90" r="20" />
-              <circle class="ring-core" cx="90" cy="90" r="10.5" />
-            </svg>
+        <section class="status-box" aria-label="Status do sistema">
+          <button id="jarvisCore" class="status-line" type="button" data-estado="ocioso" title="Diagnóstico do sistema">
+            <i class="dot" aria-hidden="true"></i><span id="jarvisEstadoLabel" class="core-status-code">Iniciando</span>
           </button>
-          <div class="core-meta">
-            <span id="jarvisEstadoLabel" class="core-status-code">STANDBY · PRONTO</span>
-            <p id="jarvisSaudacao" class="core-greeting">Sistemas KTN em inicialização.</p>
-          </div>
-          <canvas id="jarvisWave" class="jarvis-wave" width="220" height="26" aria-hidden="true"></canvas>
+          <p id="jarvisSaudacao" class="core-greeting">Sistemas KTN em inicialização.</p>
         </section>
 
         <nav class="nav" aria-label="Navegação principal">
-          <button class="nav-item active" data-tab="conversa"><span>💬 Conversa</span></button>
-          <button class="nav-item" data-tab="frentes"><span>🧩 Frentes</span><span id="badgeFrentes" class="count">0</span></button>
-          <button class="nav-item" data-tab="aprovacoes"><span>🛡️ Aprovações</span><span id="badgeAprovacoes" class="count danger">0</span></button>
-          <button class="nav-item" data-tab="boletim"><span>☀️ Boletim</span></button>
-          <div class="nav-sep">Operação · V2</div>
-          <button class="nav-item" data-tab="conectores"><span>🔌 Conectores MCP</span><span id="badgeConectores" class="count">0</span></button>
-          <button class="nav-item" data-tab="operacao"><span>📡 Vigia & Custos</span></button>
-          <button class="nav-item" data-tab="mcpserver"><span>🔗 Servidor MCP</span></button>
-          <div class="nav-sep">Super J.A.R.V.I.S.</div>
-          <button class="nav-item" data-tab="navegador"><span>🌐 Navegador</span><span id="badgeNavegador" class="count danger" hidden>0</span></button>
+          <button class="nav-item active" data-tab="conversa"><span>Conversa</span></button>
+          <button class="nav-item" data-tab="frentes"><span>Frentes</span><span id="badgeFrentes" class="count">0</span></button>
+          <button class="nav-item" data-tab="aprovacoes"><span>Aprovações</span><span id="badgeAprovacoes" class="count danger">0</span></button>
+          <button class="nav-item" data-tab="boletim"><span>Boletim</span></button>
+          <div class="nav-sep">Operação</div>
+          <button class="nav-item" data-tab="conectores"><span>Conectores MCP</span><span id="badgeConectores" class="count">0</span></button>
+          <button class="nav-item" data-tab="operacao"><span>Vigia & Custos</span></button>
+          <button class="nav-item" data-tab="mcpserver"><span>Servidor MCP</span></button>
+                    <button class="nav-item" data-tab="navegador"><span>Navegador</span><span id="badgeNavegador" class="count danger" hidden>0</span></button>
           <div class="nav-sep">Configurações</div>
-          <button class="nav-item" data-tab="perfil"><span>👤 Perfil</span></button>
-          <button class="nav-item" data-tab="pastas"><span>📁 Pastas</span></button>
-          <button class="nav-item" data-tab="contas"><span>📇 Contas</span></button>
-          <button class="nav-item" data-tab="sistema"><span>⚙️ Sistema & Log</span></button>
+          <button class="nav-item" data-tab="perfil"><span>Perfil</span></button>
+          <button class="nav-item" data-tab="pastas"><span>Pastas</span></button>
+          <button class="nav-item" data-tab="contas"><span>Contas</span></button>
+          <button class="nav-item" data-tab="sistema"><span>Sistema & Log</span></button>
         </nav>
 
         <section class="equipe-box">
@@ -137,7 +102,6 @@
         <section id="tab-frentes" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">ORQUESTRAÇÃO // MODO COORDENADOR</span>
               <h2>Frentes paralelas</h2>
               <p class="muted">Supervisor Claude divide o trabalho, estagiários executam e realizam revisão cruzada.</p>
             </div>
@@ -149,7 +113,6 @@
         <section id="tab-aprovacoes" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">PROTOCOLO DE SEGURANÇA // NÍVEL VERMELHO</span>
               <h2>Fila única de aprovações</h2>
               <p class="muted">Ações críticas sempre aguardam sua autorização em 1 clique e nunca oferecem "Sempre permitir".</p>
             </div>
@@ -164,11 +127,10 @@
         <section id="tab-boletim" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">TELEMETRIA DIÁRIA // NÍVEL VERDE</span>
               <h2>Boletim matinal KTN</h2>
               <p class="muted">Leitura autônoma sem mutações: sites, Workers Cloudflare, e-mails por caixa e leads da Central via API do Claude.</p>
             </div>
-            <button id="btnRodarBoletim" class="btn primary" type="button">☀️ Executar varredura agora</button>
+            <button id="btnRodarBoletim" class="btn primary" type="button">Executar varredura agora</button>
           </div>
           <div id="boletimKpis" class="kpi-grid" hidden></div>
           <div id="listaBoletins" class="stack"></div>
@@ -178,7 +140,6 @@
         <section id="tab-conectores" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">CAMADA 1 // PADRÃO MCP OFICIAL</span>
               <h2>Conectores MCP</h2>
               <p class="muted">Conecte servidores MCP (stdio ou HTTP/HTTPS) ou instale do catálogo da KTN. Ferramentas novas sempre entram vermelhas até você classificar.</p>
             </div>
@@ -188,7 +149,7 @@
           <div id="listaConectores" class="stack" style="margin-bottom:22px"></div>
 
           <div class="two-col">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Adicionar servidor MCP personalizado</h3>
               <form id="formConectorCustom" class="stack" style="margin-top:10px">
                 <label class="muted">ID curto <input name="id" placeholder="ex.: notion-interno" required></label>
@@ -205,7 +166,7 @@
                 <button class="btn primary somentepc" type="submit">Adicionar conector</button>
               </form>
             </div>
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Catálogo oficial KTN (1 clique)</h3>
               <div id="listaCatalogoConectores" class="stack" style="max-height:420px;overflow-y:auto"></div>
             </div>
@@ -216,24 +177,23 @@
         <section id="tab-operacao" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">OPERAÇÃO AUTÔNOMA // FASE 8</span>
               <h2>Vigia dos sites, Secretário & Custos</h2>
               <p class="muted">Monitoramento contínuo (verde), rascunhos de e-mail por caixa (amarelo — nunca envia sozinho) e painel de custo real.</p>
             </div>
-            <button id="btnChecarVigia" class="btn primary" type="button">📡 Checar sites agora</button>
+            <button id="btnChecarVigia" class="btn primary" type="button">Checar sites agora</button>
           </div>
 
           <div id="custosKpis" class="kpi-grid"></div>
 
           <div class="two-col">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Vigia dos sites (nível verde)</h3>
               <div id="listaVigiaSites" class="stack" style="margin-bottom:12px"></div>
               <h3 style="margin-top:14px">Alertas recentes</h3>
               <div id="listaVigiaAlertas" class="log-list"></div>
             </div>
 
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Secretário de e-mail · Rascunhos (amarelo)</h3>
               <p class="muted" style="margin-bottom:10px">Salva rascunho no Gmail sem nunca disparar envio automático.</p>
               <form id="formRascunho" class="stack" style="margin-bottom:14px">
@@ -248,13 +208,13 @@
                 </div>
                 <input name="assunto" placeholder="Assunto do rascunho" required>
                 <textarea name="corpo" rows="3" placeholder="Texto do rascunho de resposta…" required></textarea>
-                <button class="btn primary" type="submit">✉️ Salvar rascunho (amarelo)</button>
+                <button class="btn primary" type="submit">Salvar rascunho (amarelo)</button>
               </form>
               <div id="listaRascunhos" class="stack"></div>
             </div>
           </div>
 
-          <div class="card hud-brackets" style="margin-top:16px">
+          <div class="card" style="margin-top:16px">
             <h3>Detalhamento de custos por IA (custo desconhecido nunca aparece como R$ 0)</h3>
             <div id="listaCustosIa" class="cards-grid" style="margin-top:10px"></div>
           </div>
@@ -264,7 +224,6 @@
         <section id="tab-mcpserver" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">INTEGRAÇÃO LOCAL // 127.0.0.1</span>
               <h2>KTN-AI como servidor MCP</h2>
               <p class="muted">Permite que Claude Desktop, Cursor ou VS Code leiam o boletim, status e biblioteca com token individual (somente leitura por padrão).</p>
             </div>
@@ -275,7 +234,7 @@
           </div>
 
           <div class="two-col">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Emitir token para programa cliente</h3>
               <p class="muted" id="mcpEndpointTxt" style="margin-bottom:10px">Endpoint: http://127.0.0.1:7790/mcp</p>
               <form id="formMcpCliente" class="stack">
@@ -286,7 +245,7 @@
               <div id="novoTokenBox" class="card" style="margin-top:12px" hidden></div>
             </div>
 
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Clientes autorizados</h3>
               <div id="listaMcpClientes" class="stack"></div>
             </div>
@@ -297,13 +256,12 @@
         <section id="tab-navegador" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">ETAPA 1 // NAVEGADOR REAL</span>
               <h2>Navegador integrado</h2>
               <p class="muted">KTN-Bridge (sua sessão real do Firefox/Chromium) sobe junto com a Central. Playwright abre um navegador isolado. As duas opções valem para IAs de CLI e IAs por API.</p>
             </div>
             <div class="acoes-header">
-              <button id="btnNavPausa" class="btn danger-outline" type="button">⏸ Pausar navegador</button>
-              <button id="btnNavReligar" class="btn somentepc" type="button">↻ Religar Bridge</button>
+              <button id="btnNavPausa" class="btn danger-outline" type="button">Pausar navegador</button>
+              <button id="btnNavReligar" class="btn somentepc" type="button">Religar Bridge</button>
             </div>
           </div>
 
@@ -314,7 +272,7 @@
           <div id="navPendentes" class="stack" style="margin-bottom:18px"></div>
 
           <div class="two-col">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Ferramentas de navegador para as IAs</h3>
               <p class="muted" style="margin-bottom:10px">Ligar aqui vale para toda a equipe do KTN-Office: CLIs (Claude Code, Codex, Antigravity…) e IAs por API.</p>
               <div id="navFerramentas" class="stack"></div>
@@ -324,7 +282,7 @@
               </label>
             </div>
 
-            <div class="card hud-brackets">
+            <div class="card">
               <div class="card-head">
                 <h3>Abas abertas</h3>
                 <button id="btnNavAbas" class="btn btn-sm" type="button">Atualizar</button>
@@ -334,7 +292,7 @@
           </div>
 
           <div class="two-col" style="margin-top:16px">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Domínios</h3>
               <label class="toggle-hud" style="margin-bottom:10px">
                 <input id="chkNavLiberarTodos" type="checkbox" class="somentepc">
@@ -351,7 +309,7 @@
               <div id="navDominios" class="stack"></div>
             </div>
 
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Atividade recente das IAs no navegador</h3>
               <div id="navLogs" class="log-list"></div>
             </div>
@@ -362,12 +320,11 @@
         <section id="tab-perfil" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">IDENTIDADE // WORKSPACE</span>
-              <h2>Configurações → Perfil</h2>
-              <p class="muted">Salvo em <code>config/workspace.json</code>. Lido pelo J.A.R.V.I.S. em conversas, boletins e avisos.</p>
+              <h2>Perfil</h2>
+              <p class="muted">Salvo em <code>config/workspace.json</code>. Usado em conversas, boletins e avisos.</p>
             </div>
           </div>
-          <form id="formPerfil" class="form-card hud-brackets">
+          <form id="formPerfil" class="form-card">
             <label>Nome completo <input name="nome" required></label>
             <label>Como te chamar <input name="comoChamar" required></label>
             <label>Tom das respostas <input name="tom" required></label>
@@ -381,21 +338,20 @@
         <section id="tab-pastas" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">PERÍMETRO DE ARQUIVOS // WORKSPACE & HISTÓRICO</span>
-              <h2>Configurações → Pastas & Histórico</h2>
+              <h2>Pastas & Histórico</h2>
               <p class="muted">As IAs trabalham nestas raízes autorizadas. A pasta de Histórico guarda permanentemente TODAS as conversas, memórias e arquivos (acessíveis entre chats e no remoto).</p>
             </div>
-            <button id="btnSincronizarHistorico" class="btn somentepc" type="button">🔄 Sincronizar histórico agora</button>
+            <button id="btnSincronizarHistorico" class="btn somentepc" type="button">Sincronizar histórico agora</button>
           </div>
           <div class="two-col">
-            <form id="formPastas" class="form-card hud-brackets">
+            <form id="formPastas" class="form-card">
               <label>Pasta de trabalho <input name="trabalho" required></label>
               <label>Pasta de dados (banco e logs fora do git) <input name="dados" required></label>
               <label>Pasta da biblioteca <input name="biblioteca" required></label>
               <label>Pasta de histórico completo (conversas, memórias e arquivos) <input name="historico" placeholder="D:/KTN/historico" required></label>
               <button class="btn primary somentepc" type="submit">Salvar raízes e aplicar</button>
             </form>
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Arquivo permanente de conversas</h3>
               <p class="muted" id="resumoPastaHistorico" style="margin-bottom:10px">Carregando status do histórico…</p>
               <div id="kpiHistorico" class="chips-wrap" style="margin-bottom:10px"></div>
@@ -408,8 +364,7 @@
         <section id="tab-contas" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">DIRETÓRIO INTERNO // SEM CREDENCIAIS</span>
-              <h2>Configurações → Contas da empresa</h2>
+              <h2>Contas da empresa</h2>
               <p class="muted">Apenas identificação e finalidade (<code>config/accounts.yaml</code>). Senhas e tokens literais são recusados; use <code>secret://nome</code>.</p>
             </div>
           </div>
@@ -420,17 +375,13 @@
         <section id="tab-sistema" class="tab-panel">
           <div class="panel-header">
             <div>
-              <span class="hud-kicker">DIAGNÓSTICO // AUDITORIA & COFRE</span>
               <h2>Sistema, Cofre e Auditoria</h2>
               <p class="muted" id="caminhoAuditoria">Log de auditoria JSONL em disco</p>
             </div>
-            <label class="toggle-hud">
-              <input id="chkReduzirAnim" type="checkbox">
-              <span>Reduzir animações do HUD</span>
-            </label>
+            
           </div>
           <div class="two-col">
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Cofre do sistema (fora do git)</h3>
               <div id="listaCofre" class="chips-wrap" style="margin-bottom:14px"></div>
               <form id="formCofre" class="inline-form">
@@ -439,7 +390,7 @@
                 <button class="btn primary somentepc" type="submit">Guardar no cofre</button>
               </form>
             </div>
-            <div class="card hud-brackets">
+            <div class="card">
               <h3>Auditoria recente</h3>
               <div id="listaAuditoria" class="log-list"></div>
             </div>
@@ -450,27 +401,27 @@
 
     <nav class="bottom-nav mobile-only" aria-label="Navegação rápida celular">
       <button class="bnav-item active" data-tab="conversa">
-        <span class="bnav-ico">💬</span><span>Conversa</span>
+        <span>Conversa</span>
       </button>
       <button class="bnav-item" data-tab="frentes">
-        <span class="bnav-ico">🧩</span><span>Frentes</span>
+        <span>Frentes</span>
         <em id="badgeFrentesMobile" class="bnav-badge" hidden>0</em>
       </button>
       <button class="bnav-item" data-tab="aprovacoes">
-        <span class="bnav-ico">🛡️</span><span>Aprovar</span>
+        <span>Aprovar</span>
         <em id="badgeAprovacoesMobile" class="bnav-badge danger" hidden>0</em>
       </button>
       <button class="bnav-item" data-tab="boletim">
-        <span class="bnav-ico">☀️</span><span>Boletim</span>
+        <span>Boletim</span>
       </button>
       <button class="bnav-item" id="btnMaisMobile" type="button">
-        <span class="bnav-ico">⚙️</span><span>Mais</span>
+        <span>Mais</span>
       </button>
     </nav>
   </div>
 
   <div id="modalSelo" class="modal-backdrop" hidden>
-    <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSeloTitulo">
       <div class="modal-head">
         <h3 id="modalSeloTitulo">IA</h3>
         <button id="btnFecharModalSelo" class="btn-icon" type="button" aria-label="Fechar">✕</button>
@@ -484,14 +435,13 @@
   </div>
 
   <div id="modalJarvis" class="modal-backdrop" hidden>
-    <div class="modal-card hud-brackets" role="dialog" aria-modal="true" aria-labelledby="modalJarvisTitulo">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalJarvisTitulo">
       <div class="modal-head">
-        <h3 id="modalJarvisTitulo">Núcleo J.A.R.V.I.S. · Diagnóstico</h3>
+        <h3 id="modalJarvisTitulo">Diagnóstico</h3>
         <button id="btnFecharModalJarvis" class="btn-icon" type="button" aria-label="Fechar">✕</button>
       </div>
       <div id="modalJarvisCorpo" class="stack"></div>
       <div class="acoes-card">
-        <button id="btnAlternarAnimModal" class="btn" type="button">Alternar animações</button>
         <button id="btnOkModalJarvis" class="btn primary" type="button">Entendido</button>
       </div>
     </div>

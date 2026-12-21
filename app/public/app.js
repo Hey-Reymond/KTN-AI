@@ -40,80 +40,6 @@
     return "Boa noite";
   }
 
-  // Relógio HUD em tempo real
-  function atualizarRelogio() {
-    const el = $("hudClock");
-    if (!el) return;
-    el.textContent = new Date().toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  }
-  atualizarRelogio();
-  setInterval(atualizarRelogio, 1000);
-
-  // Osciloscópio / espectro holográfico reativo do núcleo J.A.R.V.I.S.
-  const CORES_ONDA = {
-    ocioso: "#2dd4ff",
-    pensando: "#8ef0ff",
-    trabalhando: "#26f0a8",
-    aguardando: "#ffbe3d",
-    alerta: "#ff3358",
-    parado: "#ff3358",
-  };
-  let faseOnda = 0;
-  function desenharOnda() {
-    const canvas = $("jarvisWave");
-    if (canvas) {
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-        const cor = CORES_ONDA[estadoOrbAtual] || "#2dd4ff";
-        const reduzido =
-          document.body.classList.contains("sem-animacoes") ||
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          estadoOrbAtual === "parado";
-
-        const amp =
-          estadoOrbAtual === "parado"
-            ? 0.5
-            : estadoOrbAtual === "trabalhando" || estadoOrbAtual === "pensando"
-              ? 9
-              : estadoOrbAtual === "aguardando" || estadoOrbAtual === "alerta"
-                ? 7
-                : 4;
-        const vel =
-          estadoOrbAtual === "trabalhando" || estadoOrbAtual === "pensando"
-            ? 0.14
-            : estadoOrbAtual === "aguardando" || estadoOrbAtual === "alerta"
-              ? 0.1
-              : 0.045;
-        if (!reduzido) faseOnda += vel;
-
-        ctx.strokeStyle = cor;
-        ctx.lineWidth = 1.6;
-        ctx.shadowColor = cor;
-        ctx.shadowBlur = 6;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 2) {
-          const env = Math.sin((x / w) * Math.PI);
-          const y =
-            h / 2 +
-            (Math.sin(x * 0.08 + faseOnda) * amp + Math.sin(x * 0.19 - faseOnda * 1.4) * (amp * 0.35)) * env;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
-    }
-    requestAnimationFrame(desenharOnda);
-  }
-  requestAnimationFrame(desenharOnda);
-
   function aplicarAnimacoes(reduzir) {
     document.body.classList.toggle("sem-animacoes", !!reduzir);
     const chk = $("chkReduzirAnim");
@@ -157,25 +83,25 @@
     const supBloq = !!d?.selos?.supervisorBloqueado;
 
     if (paradoAgora) {
-      return { codigo: "parado", rotulo: "PROTOCOLO PARADO", classe: "erro", frase: `${nome}, todas as frentes e tokens foram interrompidos.` };
+      return { codigo: "parado", rotulo: "Parado", classe: "erro", frase: `${nome}, todas as frentes e tokens foram interrompidos.` };
     }
     if (pensandoAgora) {
-      return { codigo: "pensando", rotulo: "PROCESSANDO", classe: "", frase: "Executando varredura em modo somente leitura…" };
+      return { codigo: "pensando", rotulo: "Processando", classe: "", frase: "Executando varredura em modo somente leitura…" };
     }
     if (!officeNoAr) {
-      return { codigo: "alerta", rotulo: "OFFICE OFF-LINE", classe: "erro", frase: "Sem resposta do núcleo KTN-Office local." };
+      return { codigo: "alerta", rotulo: "Office offline", classe: "erro", frase: "Sem resposta do núcleo KTN-Office local." };
     }
     if (pendentes.length > 0) {
       const txt = pendentes.length === 1 ? "1 ação vermelha aguarda sua autorização." : `${pendentes.length} ações vermelhas aguardam sua autorização.`;
-      return { codigo: "aguardando", rotulo: "AGUARDANDO VOCÊ", classe: "warn", frase: `${nome}, ${txt}` };
+      return { codigo: "aguardando", rotulo: "Aguardando você", classe: "warn", frase: `${nome}, ${txt}` };
     }
     if (frentesAtivas.length > 0) {
-      return { codigo: "trabalhando", rotulo: `EM OPERAÇÃO · ${frentesAtivas.length}`, classe: "ok", frase: `${frentesAtivas.length} frente(s) ativa(s) sob supervisão.` };
+      return { codigo: "trabalhando", rotulo: `Em operação · ${frentesAtivas.length}`, classe: "ok", frase: `${frentesAtivas.length} frente(s) ativa(s) sob supervisão.` };
     }
     if (supBloq) {
-      return { codigo: "alerta", rotulo: "ATENÇÃO · SUPERVISOR", classe: "erro", frase: `${saudacaoPorHora()}, ${nome}. Supervisor off-line — novas tarefas em espera.` };
+      return { codigo: "alerta", rotulo: "Atenção · supervisor", classe: "erro", frase: `${saudacaoPorHora()}, ${nome}. Supervisor off-line — novas tarefas em espera.` };
     }
-    return { codigo: "ocioso", rotulo: "STANDBY · OPERACIONAL", classe: "", frase: `${saudacaoPorHora()}, ${nome}. Todos os sistemas prontos.` };
+    return { codigo: "ocioso", rotulo: "Pronto", classe: "", frase: `${saudacaoPorHora()}, ${nome}.` };
   }
 
   function renderJarvisCore(d) {
@@ -203,7 +129,6 @@
       <div class="muted"><strong>Frentes ativas:</strong> ${frentes} · <strong>Aprovações pendentes:</strong> ${pendentes}</div>
       <div class="muted"><strong>Navegador real:</strong> ${estado?.navegador?.bridge?.noAr ? (estado.navegador.bridge.pausado ? "Pausado" : `No ar · ${(estado.navegador.bridge.navegadores || []).length} extensão(ões)`) : "Fora do ar"}</div>
       <div class="muted"><strong>Conectores MCP:</strong> ${(estado?.conectores || []).length} · <strong>Servidor MCP:</strong> ${estado?.mcpServidor?.ligado ? "Ativo" : "Desligado"}</div>
-      <div class="muted"><strong>Animações HUD:</strong> ${document.body.classList.contains("sem-animacoes") ? "Reduzidas" : "Ativas"}</div>
     `;
     $("modalJarvis").hidden = false;
   }
@@ -285,7 +210,7 @@
     $("modalSeloTitulo").textContent = `${selo.nome}${selo.papel === "supervisor" ? " · Comandante" : " · Estagiário"}`;
     const cls = selo.estado === "verificado" ? "ok" : selo.estado === "atencao" ? "warn" : "erro";
     $("modalSeloCorpo").innerHTML = `
-      <div><span class="pill ${cls}">Estado: ${esc(selo.estado)}</span> <span class="pill">Canal: ${esc(selo.canal.toUpperCase())}</span></div>
+      <div><span class="pill ${cls}">Estado: ${esc(selo.estado)}</span> <span class="pill">Canal: ${esc(selo.canal)}</span></div>
       <div class="muted"><strong>Última checagem:</strong> ${esc(fmtDataHora(selo.checadoEm))}</div>
       <div class="muted"><strong>Modelos prontos (${selo.modelosProntos.length}/${selo.totalModelos}):</strong> ${esc(selo.modelosProntos.join(", ") || "nenhum")}</div>
       ${selo.modelosFalharam.length ? `<div class="muted" style="color:var(--warn)"><strong>Indisponíveis:</strong> ${esc(selo.modelosFalharam.join(", "))}</div>` : ""}
@@ -307,9 +232,8 @@
     return selos
       .map((s) => {
         const cls = s.estado === "verificado" ? "ok" : s.estado === "atencao" ? "warn" : "erro";
-        const icone = s.estado === "verificado" ? "✓" : s.estado === "atencao" ? "!" : "✕";
         const tip = `${s.nome} · Modelos: ${(s.modelosProntos || []).join(", ") || "nenhum"}${s.motivo ? " · " + s.motivo : ""}`;
-        return `<button type="button" class="pill ${cls} clickable" title="${esc(tip)}" data-selo="${esc(s.id)}">${icone} ${esc(s.id)}${s.papel === "supervisor" ? " ★" : ""}</button>`;
+        return `<button type="button" class="pill ${cls} clickable" title="${esc(tip)}" data-selo="${esc(s.id)}"><i class="dot"></i>${esc(s.id)}</button>`;
       })
       .join("");
   }
@@ -331,9 +255,9 @@
     const noAr = !!d.office?.noAr;
     const ver = d.office?.versaoDetectada || d.office?.versaoPresa || "";
     $("statusOffice").className = `pill ${noAr ? "ok" : "erro"}`;
-    $("statusOffice").textContent = noAr ? `OFFICE v${ver} · ONLINE` : "OFFICE OFF-LINE";
+    $("statusOffice").textContent = noAr ? `Office v${ver}` : "Office offline";
     $("statusOfficeMobile").className = `pill ${noAr ? "ok" : "erro"}`;
-    $("statusOfficeMobile").textContent = noAr ? `Office v${ver} ✓` : "Office off";
+    $("statusOfficeMobile").textContent = noAr ? `Office v${ver}` : "Office off";
 
     if (noAr) {
       const alvoFrame = urlOfficeMesmoHost(d.office);
@@ -362,6 +286,7 @@
 
     const pendentes = d.aprovacoes?.pendentes || [];
     $("badgeAprovacoes").textContent = String(pendentes.length);
+    $("badgeAprovacoes").hidden = pendentes.length === 0;
     const bAprMob = $("badgeAprovacoesMobile");
     bAprMob.textContent = String(pendentes.length);
     bAprMob.hidden = pendentes.length === 0;
@@ -369,11 +294,13 @@
 
     const frentesAtivas = (d.frentes?.frentes || []).filter((f) => ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status));
     $("badgeFrentes").textContent = String(frentesAtivas.length);
+    $("badgeFrentes").hidden = frentesAtivas.length === 0;
     const bFrMob = $("badgeFrentesMobile");
     bFrMob.textContent = String(frentesAtivas.length);
     bFrMob.hidden = frentesAtivas.length === 0;
 
     $("badgeConectores").textContent = String((d.conectores || []).length);
+    $("badgeConectores").hidden = (d.conectores || []).length === 0;
 
     $("listaEquipe").innerHTML = selos.length
       ? selos
@@ -381,7 +308,7 @@
             (s) => `
           <div class="equipe-card">
             <strong>${esc(s.nome)}</strong> (${esc(s.papel)})
-            <small>Estado: ${esc(s.estado)} · Canal: ${esc(s.canal.toUpperCase())}</small>
+            <small>Estado: ${esc(s.estado)} · Canal: ${esc(s.canal)}</small>
             ${s.motivo ? `<small style="color:var(--warn)">${esc(s.motivo)}</small>` : ""}
           </div>`,
           )
@@ -398,13 +325,13 @@
           .map(
             (item) => `
         <div class="card vermelho hud-brackets">
-          <h3 class="card-title-row"><span class="ico">🔴</span><span class="txt">${esc(item.ferramenta)} · <span class="muted">${esc(item.agente)} (${esc(item.perfil)})</span></span></h3>
+          <h3 class="card-title-row"><span class="txt">${esc(item.ferramenta)} · <span class="muted">${esc(item.agente)} (${esc(item.perfil)})</span></span></h3>
           <div><strong>Impacto:</strong> ${esc(item.impacto)}</div>
-          ${item.conteudoExterno ? `<div style="color:var(--warn);margin-top:4px">⚠️ Sessão leu conteúdo externo (autoaprovação bloqueada).</div>` : ""}
+          ${item.conteudoExterno ? `<div style="color:var(--warn);margin-top:4px">Sessão leu conteúdo externo (autoaprovação bloqueada).</div>` : ""}
           <pre>${esc(JSON.stringify(item.parametros || {}, null, 2))}</pre>
           <div class="acoes-card">
-            <button class="btn ok" data-apr-id="${esc(item.id)}" data-apr-ok="1">✓ Aprovar esta vez</button>
-            <button class="btn danger-outline" data-apr-id="${esc(item.id)}" data-apr-ok="0">✕ Recusar</button>
+            <button class="btn ok" data-apr-id="${esc(item.id)}" data-apr-ok="1">Aprovar esta vez</button>
+            <button class="btn danger-outline" data-apr-id="${esc(item.id)}" data-apr-ok="0">Recusar</button>
           </div>
         </div>`,
           )
@@ -472,7 +399,7 @@
           .map(
             (b) => `
         <div class="card hud-brackets">
-          <h3>${b.ok ? "☀️ Boletim matinal" : "⚠️ Aviso do boletim"} · <span class="muted">${esc(fmtDataHora(b.geradoEm))}</span></h3>
+          <h3>${b.ok ? "Boletim matinal" : "Aviso do boletim"} · <span class="muted">${esc(fmtDataHora(b.geradoEm))}</span></h3>
           <pre>${esc(b.ok ? b.texto : b.aviso || "Falha")}</pre>
         </div>`,
           )
@@ -492,7 +419,7 @@
           <div class="card hud-brackets">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div>
-                <h3>🔌 ${esc(c.nome)} <span class="pill ${stCls}">${stTxt}</span> <span class="pill">${esc(c.tipo)}</span></h3>
+                <h3>${esc(c.nome)} <span class="pill ${stCls}">${stTxt}</span> <span class="pill">${esc(c.tipo)}</span></h3>
                 <p class="muted">${esc(c.url || `${c.comando || ""} ${(c.args || []).join(" ")}`)} · Perfis: ${esc((c.perfis || []).join(", "))}</p>
               </div>
               <div class="acoes-card" style="margin:0">
@@ -509,13 +436,13 @@
                   <div class="tool-row">
                     <div>
                       <strong>${esc(t.nome)}</strong>
-                      ${t.alertaMudancaDescricao ? `<span class="pill erro">⚠️ Descrição mudou!</span>` : ""}
+                      ${t.alertaMudancaDescricao ? `<span class="pill erro">Descrição mudou!</span>` : ""}
                       <div class="muted">${esc(t.descricao || "Sem descrição")}</div>
                     </div>
                     <select class="somentepc" data-tool-con="${esc(c.id)}" data-tool-nome="${esc(t.nome)}" ${modoRemoto ? "disabled" : ""}>
-                      <option value="verde" ${t.nivel === "verde" ? "selected" : ""}>🟢 Verde</option>
-                      <option value="amarelo" ${t.nivel === "amarelo" ? "selected" : ""}>🟡 Amarelo</option>
-                      <option value="vermelho" ${t.nivel === "vermelho" ? "selected" : ""}>🔴 Vermelho</option>
+                      <option value="verde" ${t.nivel === "verde" ? "selected" : ""}>Verde</option>
+                      <option value="amarelo" ${t.nivel === "amarelo" ? "selected" : ""}>Amarelo</option>
+                      <option value="vermelho" ${t.nivel === "vermelho" ? "selected" : ""}>Vermelho</option>
                     </select>
                   </div>`,
                     )
@@ -533,7 +460,7 @@
           pensandoAgora = true;
           renderJarvisCore(estado);
           const r = await api("/conectores/testar", { id: btn.dataset.conTestar });
-          avisar(r.alertasDescricao?.length ? `⚠️ Descrição alterada em: ${r.alertasDescricao.join(", ")}` : "Ferramentas MCP atualizadas.");
+          avisar(r.alertasDescricao?.length ? `Descrição alterada em: ${r.alertasDescricao.join(", ")}` : "Ferramentas MCP atualizadas.");
           ultimoHashRender = "";
           await atualizar();
         } catch (e) {
@@ -642,7 +569,7 @@
 
     const alertas = d.vigia?.alertas || [];
     $("listaVigiaAlertas").innerHTML = alertas.length
-      ? alertas.map((a) => `<div class="log-row"><span class="ts">${esc(fmtDataHora(a.quando))}</span><strong>${a.tipo === "caiu" ? "🔴 CAIU" : "🟢 VOLTOU"}</strong><span>${esc(a.site)}: ${esc(a.detalhe)}</span></div>`).join("")
+      ? alertas.map((a) => `<div class="log-row"><span class="ts">${esc(fmtDataHora(a.quando))}</span><strong>${a.tipo === "caiu" ? "Caiu" : "Voltou"}</strong><span>${esc(a.site)}: ${esc(a.detalhe)}</span></div>`).join("")
       : `<div class="muted">Sem alertas registrados.</div>`;
 
     const rasc = d.secretario?.rascunhos || [];
@@ -654,7 +581,7 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <strong>${esc(r.assunto)}</strong>
-              <span class="pill warn">RASCUNHO AMARELO · NÃO ENVIADO</span>
+              <span class="pill warn">Rascunho · não enviado</span>
             </div>
             <p class="muted">${esc(r.caixa)} → ${esc(r.para)} · ${r.salvoNoGmail ? "Salvo no Gmail" : "Salvo localmente"}</p>
           </div>`,
@@ -668,7 +595,7 @@
           .map(
             ([ia, info]) => `
           <div class="card">
-            <h3>${esc(ia.toUpperCase())}</h3>
+            <h3>${esc(ia)}</h3>
             <div><strong>${esc(info.exibicao)}</strong></div>
             <p class="muted">${info.chamadas} chamada(s) · ${info.tokensEntrada + info.tokensSaida} tokens</p>
           </div>`,
@@ -728,7 +655,7 @@
     const pend = nav.pendentes || [];
     if (badge) { badge.textContent = String(pend.length); badge.hidden = pend.length === 0; }
 
-    const statusTxt = !b.noAr ? "FORA DO AR" : b.pausado ? "PAUSADO" : "NO AR";
+    const statusTxt = !b.noAr ? "Fora do ar" : b.pausado ? "Pausado" : "No ar";
     const statusCls = !b.noAr ? "erro" : b.pausado ? "warn" : "ok";
     const ligadas = (nav.ferramentas || []).filter((f) => f.ligada).length;
     $("navKpis").innerHTML = `
@@ -746,7 +673,7 @@
     aviso.hidden = !txtAviso;
 
     const btnPausa = $("btnNavPausa");
-    btnPausa.textContent = b.pausado ? "▶ Retomar navegador" : "⏸ Pausar navegador";
+    btnPausa.textContent = b.pausado ? "▶ Retomar navegador" : "Pausar navegador";
     btnPausa.className = b.pausado ? "btn ok" : "btn danger-outline";
     btnPausa.disabled = !b.noAr;
     btnPausa.dataset.pausado = b.pausado ? "1" : "0";
@@ -771,7 +698,7 @@
       return `
         <div class="tool-row nav-ferramenta">
           <div>
-            <strong>${esc(f.nome)}</strong> <span class="pill ${f.ligada ? "ok" : ""}">${f.ligada ? "LIGADO" : "DESLIGADO"}</span>
+            <strong>${esc(f.nome)}</strong> <span class="pill ${f.ligada ? "ok" : ""}">${f.ligada ? "Ligado" : "Desligado"}</span>
             ${f.paraApi ? `<span class="pill info">IAs por API</span>` : ""}
             <div class="muted">${esc(tipo)} · ${esc(f.descricao)}</div>
           </div>
@@ -797,7 +724,7 @@
       <div class="nav-dominio-lista">${lib.length ? lib.map((x) => chip(x, "ok")).join("") : `<span class="muted">${nav.liberarTodos ? "Todos liberados (modo aberto)." : "Nenhum."}</span>`}</div>
       <div class="muted" style="margin-top:8px">Bloqueados por você</div>
       <div class="nav-dominio-lista">${blq.length ? blq.map((x) => chip(x, "erro")).join("") : `<span class="muted">Nenhum.</span>`}</div>
-      <div class="muted" style="margin-top:8px">🛡️ ${nav.dominiosProtegidosQtd || 0} domínios sempre protegidos (bancos, pagamentos, gov.br, senhas, contas Google/Microsoft).</div>
+      <div class="muted" style="margin-top:8px">${nav.dominiosProtegidosQtd || 0} domínios sempre protegidos (bancos, pagamentos, gov.br, senhas, contas Google/Microsoft).</div>
     `;
 
     const logs = nav.logs || [];
@@ -875,7 +802,7 @@
               <strong>${a.ativa ? "● " : ""}${esc(a.titulo || "(sem título)")}</strong>
               <span class="muted">${esc(a.url)}</span>
             </div>
-            <span class="pill ${a.bloqueadoPadrao ? "erro" : a.liberado ? "ok" : "warn"}">${a.bloqueadoPadrao ? "PROTEGIDO" : a.liberado ? "LIBERADO" : "NÃO LIBERADO"}</span>
+            <span class="pill ${a.bloqueadoPadrao ? "erro" : a.liberado ? "ok" : "warn"}">${a.bloqueadoPadrao ? "Protegido" : a.liberado ? "Liberado" : "Não liberado"}</span>
           </div>`).join("")
         : `<div class="muted">${esc(r.aviso || "Nenhuma aba aberta.")}</div>`;
     } catch (e) {
@@ -911,10 +838,10 @@
         : `${Math.max(1, Math.round((h.bytesTotais || 0) / 1024))} KB`;
       $("resumoPastaHistorico").textContent = `Pasta ativa no disco: ${h.pasta}`;
       $("kpiHistorico").innerHTML = [
-        `<span class="pill info">💬 ${h.totalConversas ?? 0} conversa(s)</span>`,
-        `<span class="pill ok">📝 ${h.totalMensagens ?? 0} mensagem(ns)</span>`,
-        `<span class="pill warn">📎 ${h.totalArquivos ?? 0} arquivo(s)</span>`,
-        `<span class="pill">💾 ${tam}</span>`,
+        `<span class="pill info">${h.totalConversas ?? 0} conversa(s)</span>`,
+        `<span class="pill ok">${h.totalMensagens ?? 0} mensagem(ns)</span>`,
+        `<span class="pill warn">${h.totalArquivos ?? 0} arquivo(s)</span>`,
+        `<span class="pill">${tam}</span>`,
       ].join("");
     }
 
@@ -922,14 +849,14 @@
     if (acc) {
       const blocos = [];
       for (const e of acc.emails || []) {
-        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="ico">✉️</span><span class="txt">${esc(e.endereco)}</span></h3><p class="muted">${esc(e.serve_para)}</p></div>`);
+        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="txt">${esc(e.endereco)}</span></h3><p class="muted">${esc(e.serve_para)}</p></div>`);
       }
       for (const t of acc.telefones || []) {
         const jarvis = t.canal_do_jarvis === true || t.canal_do_jarvis === "sim" ? "Sim" : "Não";
-        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="ico">📱</span><span class="txt">${esc(t.numero)} (${esc(t.tipo)})</span></h3><p class="muted">${esc(t.serve_para)} · Canal do Jarvis: ${jarvis}</p></div>`);
+        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="txt">${esc(t.numero)} (${esc(t.tipo)})</span></h3><p class="muted">${esc(t.serve_para)} · Canal do Jarvis: ${jarvis}</p></div>`);
       }
       for (const c of acc.contas || []) {
-        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="ico">🔑</span><span class="txt">${esc(c.servico)} ${esc(c.usuario || c.conta || "")}</span></h3><p class="muted">${esc(c.serve_para)}</p>${c.login ? `<small class="muted">Cofre: ${esc(c.login)}</small>` : ""}</div>`);
+        blocos.push(`<div class="card"><h3 class="card-title-row"><span class="txt">${esc(c.servico)} ${esc(c.usuario || c.conta || "")}</span></h3><p class="muted">${esc(c.serve_para)}</p>${c.login ? `<small class="muted">Cofre: ${esc(c.login)}</small>` : ""}</div>`);
       }
       $("listaContas").innerHTML = blocos.join("") || `<div class="muted">Sem contas cadastradas.</div>`;
     }
@@ -964,7 +891,7 @@
       renderConfigs(estado);
     } catch {
       $("statusOffice").className = "pill erro";
-      $("statusOffice").textContent = "SEM CONEXÃO";
+      $("statusOffice").textContent = "Sem conexão";
       $("statusOfficeMobile").className = "pill erro";
       $("statusOfficeMobile").textContent = "Sem conexão";
       renderJarvisCore(null);

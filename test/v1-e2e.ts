@@ -200,7 +200,7 @@ try {
   // ===== FASE 1: Esqueleto do KTN-AI + processo filho do KTN-Office =====
   const html = await fetch(`${central.url}/`).then((r) => r.text());
   assert.match(html, /KTN-AI · Central de Comando/);
-  assert.match(html, /PARAR TUDO/);
+  assert.match(html, /Parar tudo/);
 
   const st1 = await centralReq("/estado");
   assert.equal(st1.status, 200);

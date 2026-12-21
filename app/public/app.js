@@ -122,9 +122,8 @@
     const info = calcularEstadoJarvis(estado);
     const pendentes = estado?.aprovacoes?.pendentes?.length || 0;
     const frentes = (estado?.frentes?.frentes || []).filter((f) => ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status)).length;
-    const officeTxt = estado?.office?.noAr ? `Online (v${estado.office.versaoDetectada || estado.office.versaoPresa})` : "Offline";
     $("modalJarvisCorpo").innerHTML = `
-      <div><span class="pill ${esc(info.classe || "info")}">${esc(info.rotulo)}</span> <span class="pill ${estado?.office?.noAr ? "ok" : "erro"}">Office: ${esc(officeTxt)}</span></div>
+      <div><span class="pill ${esc(info.classe || "info")}">${esc(info.rotulo)}</span></div>
       <div>${esc(info.frase)}</div>
       <div class="muted"><strong>Frentes ativas:</strong> ${frentes} · <strong>Aprovações pendentes:</strong> ${pendentes}</div>
       <div class="muted"><strong>Navegador real:</strong> ${estado?.navegador?.bridge?.noAr ? (estado.navegador.bridge.pausado ? "Pausado" : `No ar · ${(estado.navegador.bridge.navegadores || []).length} extensão(ões)`) : "Fora do ar"}</div>
@@ -162,7 +161,6 @@
   function aplicarModoRemoto() {
     if (!modoRemoto) return;
     $("pillRemoto").hidden = false;
-    $("pillRemotoMobile").hidden = false;
     document.querySelectorAll(".somentepc").forEach((el) => {
       el.disabled = true;
       el.title = "Alterações de configuração, conectores e cofre ficam somente no PC.";
@@ -177,24 +175,35 @@
   }
   aplicarModoRemoto();
 
+  // Barra lateral: no PC recolhe/expande (lembra a escolha); no celular abre como gaveta.
+  const ehCelular = () => window.matchMedia("(max-width: 820px)").matches;
   function abrirDrawer(abrir) {
-    const sb = $("sidebar");
-    const bd = $("drawerBackdrop");
-    const btn = $("btnMenuMobile");
-    sb.classList.toggle("aberto", abrir);
-    bd.hidden = !abrir;
-    btn.setAttribute("aria-expanded", String(abrir));
+    $("sidebar").classList.toggle("aberto", abrir);
+    $("drawerBackdrop").hidden = !abrir;
+    if (ehCelular()) $("btnMenuMobile").setAttribute("aria-expanded", String(abrir));
   }
-  $("btnMenuMobile").addEventListener("click", () => abrirDrawer(!$("sidebar").classList.contains("aberto")));
-  $("btnFecharMenu").addEventListener("click", () => abrirDrawer(false));
+  function recolherLateral(recolher) {
+    document.body.classList.toggle("lateral-recolhida", recolher);
+    $("btnMenuMobile").setAttribute("aria-expanded", String(!recolher));
+    try { localStorage.setItem("ktn-lateral-recolhida", recolher ? "1" : "0"); } catch {}
+  }
+  try { if (localStorage.getItem("ktn-lateral-recolhida") === "1") recolherLateral(true); } catch {}
+  function alternarLateral() {
+    if (ehCelular()) abrirDrawer(!$("sidebar").classList.contains("aberto"));
+    else recolherLateral(!document.body.classList.contains("lateral-recolhida"));
+  }
+  $("btnMenuMobile").addEventListener("click", alternarLateral);
   $("drawerBackdrop").addEventListener("click", () => abrirDrawer(false));
-  $("btnMaisMobile").addEventListener("click", () => abrirDrawer(true));
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "b") { ev.preventDefault(); alternarLateral(); }
+    if (ev.key === "Escape") abrirDrawer(false);
+  });
 
   function ativarAba(tab) {
     if (!tab) return;
     abaAtual = tab;
     document.querySelectorAll(".nav-item[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-    document.querySelectorAll(".bnav-item[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    if ($("menuMais").querySelector(`[data-tab="${tab}"]`)) $("menuMais").open = true;
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
     abrirDrawer(false);
     atualizarBannersContextuais();
@@ -249,15 +258,16 @@
   function renderTopbar(d) {
     const ws = d.workspace?.workspace;
     $("subtituloWorkspace").textContent = ws
-      ? `${ws.nome} · ${ws.usuario?.comoChamar || "KTN"} · Boletim ${ws.usuario?.horarioBoletim || "08:00"}`
+      ? `${ws.nome} · Boletim ${ws.usuario?.horarioBoletim || "08:00"}`
       : "Workspace não carregado";
+    const nomeConta = ws?.usuario?.comoChamar || ws?.usuario?.nome || "KTN-AI";
+    $("nomeConta").textContent = nomeConta;
+    $("avatarConta").textContent = nomeConta.trim().charAt(0).toUpperCase() || "K";
 
     const noAr = !!d.office?.noAr;
     const ver = d.office?.versaoDetectada || d.office?.versaoPresa || "";
     $("statusOffice").className = `pill ${noAr ? "ok" : "erro"}`;
     $("statusOffice").textContent = noAr ? `Office v${ver}` : "Office offline";
-    $("statusOfficeMobile").className = `pill ${noAr ? "ok" : "erro"}`;
-    $("statusOfficeMobile").textContent = noAr ? `Office v${ver}` : "Office off";
 
     if (noAr) {
       const alvoFrame = urlOfficeMesmoHost(d.office);
@@ -271,7 +281,6 @@
     const selos = d.selos?.selos || [];
     const markupSelos = htmlSelos(selos);
     $("selosContainer").innerHTML = markupSelos;
-    $("selosContainerMobile").innerHTML = markupSelos;
     document.querySelectorAll("[data-selo]").forEach((el) => {
       el.addEventListener("click", () => abrirModalSelo(el.dataset.selo));
     });
@@ -287,17 +296,11 @@
     const pendentes = d.aprovacoes?.pendentes || [];
     $("badgeAprovacoes").textContent = String(pendentes.length);
     $("badgeAprovacoes").hidden = pendentes.length === 0;
-    const bAprMob = $("badgeAprovacoesMobile");
-    bAprMob.textContent = String(pendentes.length);
-    bAprMob.hidden = pendentes.length === 0;
     atualizarBannersContextuais();
 
     const frentesAtivas = (d.frentes?.frentes || []).filter((f) => ["na_fila", "trabalhando", "aguardando_voce"].includes(f.status));
     $("badgeFrentes").textContent = String(frentesAtivas.length);
     $("badgeFrentes").hidden = frentesAtivas.length === 0;
-    const bFrMob = $("badgeFrentesMobile");
-    bFrMob.textContent = String(frentesAtivas.length);
-    bFrMob.hidden = frentesAtivas.length === 0;
 
     $("badgeConectores").textContent = String((d.conectores || []).length);
     $("badgeConectores").hidden = (d.conectores || []).length === 0;
@@ -892,8 +895,6 @@
     } catch {
       $("statusOffice").className = "pill erro";
       $("statusOffice").textContent = "Sem conexão";
-      $("statusOfficeMobile").className = "pill erro";
-      $("statusOfficeMobile").textContent = "Sem conexão";
       renderJarvisCore(null);
     }
   }
@@ -929,7 +930,6 @@
   });
 
   $("btnChecarSelos").addEventListener("click", checarSelos);
-  $("btnChecarSelosMobile").addEventListener("click", checarSelos);
 
   $("btnRodarBoletim").addEventListener("click", async () => {
     try {

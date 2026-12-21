@@ -49,8 +49,11 @@ Implementar **uma por vez**, sempre rodando `typecheck`, `build`, testes automat
 - [ ] Integrar múltiplos cérebros (Claude, Codex, Gemini/Antigravity e APIs locais/remotas) sob uma mesma fila de tarefas.
 - [ ] Roteador automático por tipo de tarefa (triagem rápida/econômica, código/arquitetura, multimodal/tela) com fallback automático em caso de cota esgotada ou erro, refletido no Painel de Custo.
 
-### 8. Canais externos: WhatsApp + Acesso Remoto Seguro via Cloudflare (Fase 10)
+### 8. Canais externos: KTN Central (CRM) + WhatsApp + Acesso Remoto Seguro via Cloudflare (Fase 10)
 - [ ] **WhatsApp:** canal bidirecional (texto, áudio e arquivos), envio do boletim matinal e aprovação de ações em 1 resposta.
+- [ ] **KTN Central → app (o app controla o site):** o CRM (`central.ktntech.com.br`) expõe ferramentas MCP (leads, clientes, funil, tarefas); o conector `ktn-central` do KTN-AI usa essas ferramentas — leitura em verde, escrita com aprovação de 1 clique. Validar a leitura de leads do boletim contra o CRM real.
+- [ ] **App → KTN Central (o site usa a IA do usuário):** opção "KTN-AI" como provedor de IA dentro do CRM, chamando a Central pelo acesso remoto seguro abaixo (com autenticação), com a mesma memória, ferramentas e política.
+- [ ] **WhatsApp + CRM:** conversas do WhatsApp ligadas ao cliente/lead no CRM (provedor a definir; avaliar o KTN-Atende).
 - [ ] **Acesso Remoto (Cloudflare Tunnel + autenticação):** expor o HUD completo do J.A.R.V.I.S. (chats, histórico, arquivos, aprovações e Parar tudo) para o celular fora da rede local sem abrir portas no roteador.
 
 ---

@@ -27,8 +27,8 @@ function criarJanela(urlCentral, urlOffice) {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    title: "KTN-AI · J.A.R.V.I.S.",
-    backgroundColor: "#050a12",
+    title: "KTN-AI · Central de Comando",
+    backgroundColor: "#15171d",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
@@ -66,7 +66,7 @@ function montarBandeja() {
       { label: "Abrir Central de Comando", click: mostrar },
       { type: "separator" },
       {
-        label: "⏹ PARAR TUDO agora",
+        label: "Parar tudo agora",
         click: async () => {
           if (!central) return;
           await fetch(`${central.url}/central/parar-tudo`, {

@@ -53,6 +53,14 @@ Implementar **uma por vez**, sempre rodando `typecheck`, `build`, testes automat
 - [ ] **WhatsApp:** canal bidirecional (texto, áudio e arquivos), envio do boletim matinal e aprovação de ações em 1 resposta.
 - [ ] **Acesso Remoto (Cloudflare Tunnel + autenticação):** expor o HUD completo do J.A.R.V.I.S. (chats, histórico, arquivos, aprovações e Parar tudo) para o celular fora da rede local sem abrir portas no roteador.
 
+### 9. Funções inspiradas no DG AI (depois das etapas 1 a 8)
+Só as funções; o visual continua minimalista.
+- [ ] **Operação ao vivo:** feed em tempo real com cada passo de cada IA (agente + ação + comando) e card "Em ação" com o status de cada agente (trabalhando, feito, erro).
+- [ ] **Tokens de hoje** sempre à vista no topo, vindo do Painel de custo.
+- [ ] **Atalhos de missão em 1 clique** (ex.: "Reunião da semana", "Campanha do zero", "Continue o que estava fazendo"), como receitas do Office ligadas ao Modo Autônomo.
+- [ ] **Voz:** botão "Falar com <nome>", palavra de ativação ("Ei, <nome>") e atalho de teclado.
+- [ ] **Nome da IA configurável** (o atual é provisório): um único ajuste muda botões, palavra de ativação e textos da interface.
+
 ---
 
 ## Regras obrigatórias em todas as etapas
